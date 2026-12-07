@@ -1228,6 +1228,7 @@ function propsEletro(e) {
   let h = `<h3>Eletroduto</h3><div class="cat">${n} vértices · ${e.cond.length} condutores</div>`
     + `<label class="f">Tipo de instalação<select data-ef="tipo">${Object.entries(ETIPO).map(([ k, v ]) => `<option value="${k}"${e.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`
     + `<div class="row"><label class="f" style="flex:1">Diâmetro<select data-ef="diam">${DIAMS.map(v => `<option value="${v}"${+e.diam === v ? ' selected' : ''}>${v} mm</option>`).join('')}</select></label>`
+    + `</div><label class="f">Material (todos os eletrodutos)<select data-ef="cfg_eletro"><option value="corrugado"${S.cfg.eletro !== 'rigido' ? ' selected' : ''}>PVC corrugado flexível (NBR 15465)</option><option value="rigido"${S.cfg.eletro === 'rigido' ? ' selected' : ''}>PVC rígido</option></select></label><div class="row">`
     + (n === 2 ? `<label class="f" style="flex:1">Traçado<select data-ef="forma"><option value="curva"${e.forma === 'curva' ? ' selected' : ''}>Curvo</option><option value="reta"${e.forma !== 'curva' ? ' selected' : ''}>Reto</option></select></label>` : '') + `</div>`
     + `<div class="row" style="margin:-2px 0 10px">${n === 2 && e.forma === 'curva' ? `<button class="pb sm" data-a="eflip">Inverter curva</button>` : ''}<button class="pb sm" data-a="ereorg" title="Recalcula a curvatura de todos os eletrodutos (exceto os invertidos à mão)">Evitar cruzamentos (todos)</button></div>`
     + `<label class="f">Marcação dos condutores<select data-ef="marca"><option value="simb"${!e.marca || e.marca === 'simb' ? ' selected' : ''}>Símbolos sobre o eletroduto</option><option value="chamada"${e.marca === 'chamada' ? ' selected' : ''}>Linha de chamada</option><option value="legenda"${e.marca === 'legenda' ? ' selected' : ''}>Letra com legenda${e.tag ? ' (' + esc(e.tag) + ')' : ''}</option></select><small>${e.marca === 'chamada' ? 'Arraste os símbolos na planta para afastá-los do eletroduto.' : e.marca === 'legenda' ? 'A legenda aparece ao lado da planta; arraste-a para reposicioná-la.' : 'Para trechos congestionados, use linha de chamada ou legenda.'}</small></label>`
@@ -1665,7 +1666,7 @@ $('#props').addEventListener('change', e => {
     if (ef === 'addc') { S.ultimoE.addc = v; return; }
     if (ef === 'addl') { S.ultimoE.addl = v; return; }
     snap();
-    if (ef === 'pos') el.pos = +v; else if (ef === 'diam') el.diam = +v; else if (ef === 'al_taxa') (el.al ||= {}).taxa = v; else el[ef] = v;
+    if (ef === 'pos') el.pos = +v; else if (ef === 'diam') el.diam = +v; else if (ef === 'al_taxa') (el.al ||= {}).taxa = v; else if (ef === 'cfg_eletro') S.cfg.eletro = v; else el[ef] = v;
     if (ef === 'marca' && v === 'legenda' && !el.tag) el.tag = proxTag();
     if (ef === 'forma' && v === 'curva' && !el.kManual) melhorCurva(el);
     if (ef === 'tipo' || ef === 'diam' || ef === 'forma') S.ultimoE[ef] = el[ef];
