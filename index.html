@@ -47,6 +47,7 @@ header h1 i b:first-child{background:var(--r);border-radius:50%}
   <button class="hb" id="bAbrir" title="Abrir arquivo de projeto (.json)">Abrir projeto</button>
   <button class="hb" id="bDXFout" title="Exportar planta com o projeto elétrico em DXF (abre no AutoCAD e pode ser salvo como DWG)">Exportar DXF</button>
   <button class="hb" id="bQC" title="Quadro de cargas e dimensionamento dos circuitos">Quadro de cargas</button>
+  <button class="hb" id="bLM" title="Quantitativo de materiais do projeto, com exportação em planilha">Lista de materiais</button>
   <button class="hb pri" id="bSalvar" title="Salvar arquivo do projeto (Ctrl+S)">Salvar projeto</button>
   <span class="sp"></span>
   <label class="hm" id="modoBox" title="Modo de trabalho">Modo <select id="selModo"><option value="projeto">Projeto</option><option value="aluno">Aluno</option><option value="professor">Professor</option></select></label>
@@ -181,11 +182,11 @@ h4{font-size:13px;margin:18px 0 4px;color:var(--gd)}
 </div>
 
 <style>
-#qc{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
-#qc[hidden]{display:none}
-#qc .qh{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--gd);color:#fff;border-bottom:4px solid var(--g);flex-wrap:wrap}
-#qc .qh h2{margin:0 10px 0 0;font-size:16px}
-#qc .qb{flex:1;overflow:auto;padding:14px clamp(10px,2vw,24px)}
+#qc,#lm{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+#qc[hidden],#lm[hidden]{display:none}
+#qc .qh,#lm .qh{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--gd);color:#fff;border-bottom:4px solid var(--g);flex-wrap:wrap}
+#qc .qh h2,#lm .qh h2{margin:0 10px 0 0;font-size:16px}
+#qc .qb,#lm .qb{flex:1;overflow:auto;padding:14px clamp(10px,2vw,24px)}
 .qtabs{display:flex;gap:4px;flex-wrap:wrap}
 .qtabs button{background:transparent;border:1px solid #ffffff59;color:#fff;border-radius:6px;min-height:36px;padding:0 12px}
 .qtabs button.on{background:#fff;color:var(--gd);font-weight:700}
@@ -215,6 +216,8 @@ table.qt{border-collapse:collapse;font-size:13px;width:100%;min-width:1180px}
 </style>
 <div id="qc" hidden><div class="qh"><h2>Quadro de cargas e dimensionamento</h2><div class="qtabs" id="qcTabs"></div><span class="sp"></span>
 <button class="hb" id="qcCsv">Baixar tabela (CSV)</button><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
+<div id="lm" hidden><div class="qh"><h2>Lista de materiais</h2><span class="sp"></span>
+<button class="hb" id="lmXlsx">Baixar planilha (XLSX)</button><button class="hb" id="lmCsv">Baixar (CSV)</button><button class="hb pri" id="lmClose">Voltar à planta</button></div><div class="qb" id="lmBody"></div></div>
 <div id="dlgExp" class="dlg" hidden><div class="dbox"><h3 style="margin:0 0 10px">Exportar DXF</h3>
 <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="dlgPr"> Montar prancha com moldura e carimbo do IFB (formato A3 a A0 escolhido automaticamente)</label>
 <div id="dlgCampos"></div>
@@ -1741,7 +1744,7 @@ $('#tCom').onclick = () => { if (tool === ASSOC) fimAssoc(); if (tool === ELETRO
 function aplicarModo(avisar) {
   $('#tCom').hidden = MODO !== 'professor'; if (MODO !== 'professor' && tool === COMENT) setTool(null);
   if (qcVista === 'corr' && MODO !== 'professor') qcVista = 'tabela';
-  document.documentElement.dataset.modo = MODO; renderAll(); if (!$('#qc').hidden) renderQC();
+  document.documentElement.dataset.modo = MODO; renderAll(); if (!$('#qc').hidden) renderQC(); if (!$('#lm').hidden) renderLM();
   if (avisar) toast({ projeto: 'Modo projeto: o programa calcula e dimensiona tudo.', aluno: 'Modo aluno: o programa aponta problemas, mas os cálculos são seus (preencha no Quadro de cargas).', professor: 'Modo professor: compare os cálculos do aluno na vista "Correção" do Quadro de cargas e use "Comentar" para marcar a planta.' }[MODO]);
 }
 if (ED_ALUNO) $('#modoBox').innerHTML = '<b>Versão do aluno</b>';
@@ -2200,17 +2203,24 @@ function legendaDXF(W, ox, oy, u) {
 /* .zip mínimo (um arquivo, deflate) */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-async function zipar(nome, bytes) {
-  let comp = bytes, metodo = 0;
-  try { if (typeof CompressionStream !== 'undefined') { comp = new Uint8Array(await new Response(new Blob([ bytes ]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); metodo = 8; } } catch (e) { comp = bytes; metodo = 0; }
-  const fn = new TextEncoder().encode(nome), crc = crc32(bytes), d = new Date();
+/* zip com um ou mais arquivos ({ nome, bytes }); deflate quando o navegador oferece CompressionStream */
+async function zipFiles(files) {
+  const d = new Date(), partes = [], centrais = []; let off = 0;
   const tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
   const W = (n, campos) => { const v = new DataView(new ArrayBuffer(n)); for (const [ o, x, k ] of campos) k === 4 ? v.setUint32(o, x >>> 0, true) : v.setUint16(o, x, true); return v; };
-  const loc = W(30, [ [ 0, 0x04034b50, 4 ], [ 4, 20 ], [ 6, 0 ], [ 8, metodo ], [ 10, tm ], [ 12, dt ], [ 14, crc, 4 ], [ 18, comp.length, 4 ], [ 22, bytes.length, 4 ], [ 26, fn.length ], [ 28, 0 ] ]);
-  const cen = W(46, [ [ 0, 0x02014b50, 4 ], [ 4, 20 ], [ 6, 20 ], [ 8, 0 ], [ 10, metodo ], [ 12, tm ], [ 14, dt ], [ 16, crc, 4 ], [ 20, comp.length, 4 ], [ 24, bytes.length, 4 ], [ 28, fn.length ], [ 30, 0 ], [ 32, 0 ], [ 34, 0 ], [ 36, 0 ], [ 38, 0, 4 ], [ 42, 0, 4 ] ]);
-  const fim = W(22, [ [ 0, 0x06054b50, 4 ], [ 4, 0 ], [ 6, 0 ], [ 8, 1 ], [ 10, 1 ], [ 12, 46 + fn.length, 4 ], [ 16, 30 + fn.length + comp.length, 4 ], [ 20, 0 ] ]);
-  return new Blob([ loc, fn, comp, cen, fn, fim ], { type: 'application/zip' });
+  for (const { nome, bytes } of files) {
+    let comp = bytes, metodo = 0;
+    try { if (typeof CompressionStream !== 'undefined') { comp = new Uint8Array(await new Response(new Blob([ bytes ]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); metodo = 8; } } catch (e) { comp = bytes; metodo = 0; }
+    const fn = new TextEncoder().encode(nome), crc = crc32(bytes);
+    partes.push(W(30, [ [ 0, 0x04034b50, 4 ], [ 4, 20 ], [ 6, 0x0800 ], [ 8, metodo ], [ 10, tm ], [ 12, dt ], [ 14, crc, 4 ], [ 18, comp.length, 4 ], [ 22, bytes.length, 4 ], [ 26, fn.length ], [ 28, 0 ] ]), fn, comp);
+    centrais.push(W(46, [ [ 0, 0x02014b50, 4 ], [ 4, 20 ], [ 6, 20 ], [ 8, 0x0800 ], [ 10, metodo ], [ 12, tm ], [ 14, dt ], [ 16, crc, 4 ], [ 20, comp.length, 4 ], [ 24, bytes.length, 4 ], [ 28, fn.length ], [ 30, 0 ], [ 32, 0 ], [ 34, 0 ], [ 36, 0 ], [ 38, 0, 4 ], [ 42, off, 4 ] ]), fn);
+    off += 30 + fn.length + comp.length;
+  }
+  const tamC = centrais.reduce((a, x) => a + x.byteLength, 0);
+  const fim = W(22, [ [ 0, 0x06054b50, 4 ], [ 4, 0 ], [ 6, 0 ], [ 8, files.length ], [ 10, files.length ], [ 12, tamC, 4 ], [ 16, off, 4 ], [ 20, 0 ] ]);
+  return new Blob([ ...partes, ...centrais, fim ], { type: 'application/zip' });
 }
+const zipar = (nome, bytes) => zipFiles([ { nome, bytes } ]);
 window.__teste = { zipar, gerarDXF };
 const CARIMBO_CAMPOS = [ [ 'campus', 'Campus', 'Samambaia' ], [ 'curso', 'Curso', '' ], [ 'disciplina', 'Disciplina', 'Instalações Elétricas Prediais' ], [ 'titulo', 'Título do desenho', 'Projeto de instalações elétricas' ], [ 'aluno', 'Aluno(a)', '' ], [ 'professor', 'Professor(a)', '' ], [ 'data', 'Data', '' ], [ 'prancha', 'Prancha', '01/01' ] ];
 $('#bDXFout').onclick = () => {
@@ -2408,7 +2418,169 @@ $('#qcCsv').onclick = async () => {
   try { if (DL) await DL.save({ filename, data }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ data ], { type: 'text/csv' })); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(`Tabela salva como ${filename}.`); }
   catch (err) { toast('O download foi cancelado ou não foi permitido.', 'warn'); }
 };
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#qc').hidden) { e.stopImmediatePropagation(); $('#qc').hidden = true; renderAll(); } }, true);
+/* ================= lista de materiais (quantitativo) =================
+   Disponível em todos os modos: seções, disjuntores, DR e diâmetros vêm de VC/VQ/VEnt (programa ou aluno, conforme o modo).
+   Premissas: comprimento pelo traçado dos eletrodutos; descida/subida (cfg.desc) em cada extremidade ligada a ponto fora do teto
+   quando o eletroduto é de teto ou piso; acréscimo de perdas e sobras (cfg.perda, 10%); arredondamento para cima, ao metro. */
+const PT_TETO = new Set([ 'luz_teto', 'luz_tub', 'entrega', 'haste' ]);
+const GRUPOS_LM = [ 'Pontos e dispositivos', 'Caixas', 'Condutores', 'Eletrodutos', 'Proteção e quadros', 'Entrada de energia' ];
+const perdaLM = () => S.cfg.perda ?? 10;
+function compE(e) {
+  const A = e.pts.length === 2 && e.forma === 'curva' ? amostra(e, 32) : e.pts.map(posPt);
+  let l = 0; for (let i = 1; i < A.length; i++) l += Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1]);
+  return l / kUni();
+}
+/* número de descidas/subidas de um eletroduto: extremidades em pontos fora do teto */
+function descidasE(e) {
+  if (e.tipo === 'parede' || !e.pts.length) return 0;
+  return [ e.pts[0], e.pts[e.pts.length - 1] ].filter(q => { const p = q.id != null ? byId(q.id) : null; return p && !PT_TETO.has(p.tipo); }).length;
+}
+const polosTxt = n => n ? `${n}P` : '?P';
+function materiais() {
+  syncCircuitos();
+  const L = new Map(), avisos = new Set();
+  const add = (g, desc, un, q, obs) => { const k = g + '|' + desc; const it = L.get(k) || L.set(k, { g, desc, un, q: 0, obs: new Set() }).get(k); it.q += q; if (obs) it.obs.add(obs); };
+  const desc = +S.cfg.desc || 0;
+  /* pontos e caixas */
+  for (const p of S.pontos) {
+    const t = TIPOS[p.tipo]; if (!t) continue;
+    const c = cnum(p.circuito), pot = +p.potencia || 0, obs = c ? 'circ. ' + c : '';
+    const cx44 = () => add('Caixas', 'Caixa octogonal 4" × 4" de teto (com fundo móvel)', 'un', 1), cx42 = () => add('Caixas', 'Caixa de embutir 4" × 2" (parede)', 'un', 1);
+    switch (p.tipo) {
+      case 'luz_teto': add(GRUPOS_LM[0], `Luminária de teto com lâmpada de ${br(pot)} W`, 'un', 1, obs); cx44(); break;
+      case 'luz_parede': add(GRUPOS_LM[0], `Arandela com lâmpada de ${br(pot)} W`, 'un', 1, obs); cx42(); break;
+      case 'luz_tub': add(GRUPOS_LM[0], `Luminária tubular de ${br(pot)} W`, 'un', 1, obs); cx44(); break;
+      case 'int1': case 'int2': case 'intp': case 'inti': add(GRUPOS_LM[0], { int1: 'Interruptor simples (1 seção)', int2: 'Interruptor de 2 seções', intp: 'Interruptor paralelo (three-way)', inti: 'Interruptor intermediário (four-way)' }[p.tipo] + ', com placa 4" × 2"', 'un', 1); cx42(); break;
+      case 'tug': case 'tug_int': {
+        const k = circ(c), V = tensaoLig(k?.lig || 'FN'), A = pot / V > 10 ? 20 : 10;
+        add(GRUPOS_LM[0], (p.tipo === 'tug' ? `Tomada 2P+T ${A} A (NBR 14136)` : `Tomada 2P+T ${A} A conjugada com interruptor simples`) + `, altura ${(ALT[p.altura || 'baixa'] || '').toLowerCase()}`, 'un', 1, obs); cx42(); break; }
+      case 'qd': case 'entrega': break;
+      case 'medidor': add('Entrada de energia', 'Caixa de medição (padrão da distribuidora, conforme a categoria de atendimento)', 'un', 1); break;
+      case 'haste': add('Entrada de energia', 'Haste de aterramento com conector (DIS-NOR-030, 6.14)', 'un', 1); add('Entrada de energia', 'Caixa de inspeção do aterramento', 'un', 1); break;
+      default: if (t.cat.startsWith('tue')) { add(GRUPOS_LM[0], `${t.cat === 'tue_aq' ? 'Conector para ligação direta' : 'Tomada 2P+T 20 A (NBR 14136)'} – ${p.equip || t.nome} (${br(pot)} W)`, 'un', 1, obs); cx42(); }
+    }
+  }
+  /* caixas de passagem: extremidades de eletroduto soltas (fora de pontos) */
+  const soltas = new Set();
+  for (const e of S.eletrodutos) for (const q of [ e.pts[0], e.pts[e.pts.length - 1] ]) if (q && q.id == null) soltas.add(`${Math.round(q.x * 100)},${Math.round(q.y * 100)}`);
+  if (soltas.size) add('Caixas', 'Caixa de passagem 4" × 4"', 'un', soltas.size);
+  /* condutores e eletrodutos */
+  const memo = new Map(), sec = x => {
+    const k = x.c + '|' + (x.f === 'T' ? 'T' : '');
+    if (!memo.has(k)) {
+      let s = null;
+      if (x.c === 'AT') s = VEnt().sAt;
+      else if (ALIM(x.c)) { s = secAlim(x.c); if (x.f === 'T' && s != null && !ehAluno() && typeof tab58 === 'function') s = tab58(s); }
+      else { const kc = circ(x.c); s = kc ? VC(kc).secao : null; }
+      memo.set(k, s ?? null);
+    }
+    return memo.get(k);
+  };
+  const rig = S.cfg.eletro === 'rigido';
+  const nomeE = (tipo, D) => rig ? `Eletroduto de PVC rígido roscável DN ${D} mm (barras de 3 m)` : tipo === 'parede' ? `Eletroduto de PVC corrugado leve (amarelo) DN ${D} mm` : `Eletroduto de PVC corrugado reforçado (laranja) DN ${D} mm`;
+  for (const e of S.eletrodutos) {
+    const l = compE(e), nd = descidasE(e), D = +e.diam || 20;
+    add('Eletrodutos', nomeE(e.tipo || 'teto', D), 'm', l, e.tipo === 'piso' ? 'piso' : e.tipo === 'parede' ? 'parede' : 'teto/laje');
+    if (nd) add('Eletrodutos', nomeE('parede', D), 'm', nd * desc, 'descidas em parede');
+    for (const x of e.cond) {
+      const s = sec(x), ss = s == null ? 'seção não informada' : br(s) + ' mm²';
+      if (s == null) avisos.add('seção do ' + (ALIM(x.c) ? (x.c === 'AT' ? 'condutor de aterramento' : nomeAlimLM(x.c)) : 'circuito ' + x.c));
+      const nome = x.c === 'AT' ? `Condutor de aterramento de cobre, ${ss}`
+        : `Cabo de cobre flexível isolado 450/750 V, ${ss} – ${{ F: 'fase', N: 'neutro (azul-claro)', R: 'retorno', T: 'proteção PE (verde-amarelo)' }[x.f] || x.f}`;
+      add('Condutores', nome, 'm', l + nd * desc, ALIM(x.c) ? nomeAlimLM(x.c) : 'circ. ' + x.c);
+    }
+  }
+  /* proteção e quadros */
+  const qs = quadros();
+  for (const q of qs) {
+    const nomeQ = q.nomeQd || 'QD', cs = S.circuitos.filter(c => c.qd === q.id); let mod = 0;
+    for (const c of cs) {
+      const v = VC(c), np = c.lig === 'FF' ? 2 : 1; mod += np;
+      if (v.In == null) avisos.add('disjuntor do circuito ' + c.num);
+      add('Proteção e quadros', `Disjuntor termomagnético ${np}P ${v.In == null ? '(corrente não informada)' : v.In + ' A'}${v.curva ? ', curva ' + v.curva : ''} (DIN)`, 'un', 1, nomeQ);
+    }
+    const grupos = new Map(); for (const c of cs) { const g = VC(c).dr; if (g) grupos.set(g === 'ind' ? 'ind:' + c.num : g, [ g, c.num ]); }
+    for (const [ , [ g, num ] ] of grupos) {
+      const gi = drGrupo(q.id, g, num); mod += +String(gi.polos).replace('P', '') || 2;
+      if (gi.In == null) avisos.add('corrente do DR (' + nomeQ + ')');
+      add('Proteção e quadros', `Interruptor diferencial residual (DR) ${gi.polos} ${gi.In == null ? '(corrente não informada)' : gi.In + ' A'} / 30 mA`, 'un', 1, nomeQ);
+    }
+    for (const f of filhos(q.id)) {
+      const a = VQ(f.id); mod += +a.nf || 0;
+      if (a.In == null) avisos.add('disjuntor do alimentador de ' + (f.nomeQd || 'QD'));
+      add('Proteção e quadros', `Disjuntor termomagnético ${polosTxt(a.nf)} ${a.In == null ? '(corrente não informada)' : a.In + ' A'} (DIN) – alimentador de subquadro`, 'un', 1, nomeQ + ' → ' + (f.nomeQd || 'QD'));
+    }
+    add('Proteção e quadros', `Quadro de distribuição de embutir para ${mod} ${mod === 1 ? 'módulo DIN ocupado' : 'módulos DIN ocupados'} (prever reserva)`, 'un', 1, nomeQ);
+  }
+  const qg = qs.find(q => q.pai == null || !byId(q.pai));
+  if (qg) {
+    const g = VQ(qg.id); if (g.In == null) avisos.add('disjuntor geral');
+    add('Entrada de energia', `Disjuntor geral ${polosTxt(g.nf)} ${g.In == null ? '(corrente não informada)' : g.In + ' A'}${g.cat ? ' – categoria ' + g.cat : ''}`, 'un', 1, 'caixa de medição');
+  }
+  /* perdas e arredondamento dos itens em metros */
+  const k = 1 + perdaLM() / 100;
+  const itens = [ ...L.values() ].map(it => ({ ...it, obs: [ ...it.obs ].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })).join(', '), liq: it.q, q: it.un === 'm' ? Math.ceil(it.q * k - 1e-9) : it.q }));
+  itens.sort((a, b) => GRUPOS_LM.indexOf(a.g) - GRUPOS_LM.indexOf(b.g) || a.desc.localeCompare(b.desc, 'pt-BR', { numeric: true }));
+  return { itens, avisos: [ ...avisos ] };
+}
+function nomeAlimLM(c) { return c === 'ENT' ? 'ramal de entrada' : c === 'AT' ? 'aterramento' : 'alimentador de ' + (byId(+String(c).slice(3))?.nomeQd || 'QD'); }
+function renderLM() {
+  const { itens, avisos } = materiais();
+  let h = `<div class="qcfg"><label>Acréscimo para perdas e sobras (%)<input data-lm="perda" type="number" min="0" max="50" step="1" value="${esc(perdaLM())}"></label>`
+    + (ehAluno() ? `<span>Descida/subida por ponto: ${br(+S.cfg.desc || 0)} m</span>` : `<label>Descida/subida por ponto (m)<input data-lm="desc" type="number" step=".1" min="0" value="${esc(S.cfg.desc)}"></label>`) + `</div>`;
+  if (!itens.length) h += '<div class="help">Ainda não há pontos nem eletrodutos no projeto.</div>';
+  else {
+    let g0 = null, n = 0;
+    const rows = itens.map(it => { const cab = it.g !== g0 ? `<tr><td class="l" colspan="5" style="background:color-mix(in srgb,var(--g) 8%,var(--panel))"><b>${esc(it.g)}</b></td></tr>` : ''; g0 = it.g; n++;
+      return cab + `<tr><td>${n}</td><td class="l">${esc(it.desc)}</td><td>${it.un}</td><td><b>${it.un === 'm' ? n0(it.q) : it.q}</b>${it.un === 'm' ? `<small>sem perdas: ${n2(it.liq)} m</small>` : ''}</td><td class="l"><small style="display:inline">${esc(it.obs)}</small></td></tr>`; }).join('');
+    h += `<div class="qwrap"><table class="qt" style="min-width:760px"><thead><tr><th>Item</th><th class="l">Descrição</th><th>Unid.</th><th>Quant.</th><th class="l">Onde</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  if (avisos.length) h += `<div class="note" style="color:var(--r)">Valores não informados (${avisos.length}): ${esc(avisos.slice(0, 12).join('; '))}${avisos.length > 12 ? '…' : ''}. ${ehAluno() ? 'Preencha no Quadro de cargas.' : ''}</div>`;
+  h += `<div class="note">Premissas: comprimentos medidos pelo traçado dos eletrodutos, mais uma descida/subida por extremidade ligada a ponto fora do teto (eletrodutos de teto ou piso), mais ${br(perdaLM())}% de perdas e sobras, arredondados para cima ao metro. Uma caixa por ponto (octogonal 4" × 4" no teto, 4" × 2" na parede) e uma caixa de passagem 4" × 4" em cada extremidade de eletroduto fora de ponto. Eletroduto corrugado leve (amarelo) em parede e reforçado (laranja) em laje e piso (NBR 15465). Tomadas de uso geral de 20 A quando a potência do ponto passa de 10 A. ${ehAluno() ? 'Seções, disjuntores, DR e diâmetros são os informados pelo aluno.' : 'Seções, disjuntores e DR são os do dimensionamento; os diâmetros, os escolhidos em cada eletroduto.'} Não inclui buchas, arruelas, curvas, luvas, fita isolante, barramentos e DPS.</div>`;
+  $('#lmBody').innerHTML = h;
+}
+function abrirLM() { $('#lm').hidden = false; renderLM(); }
+$('#bLM').onclick = abrirLM;
+$('#lmClose').onclick = () => { $('#lm').hidden = true; renderAll(); };
+$('#lmBody').addEventListener('change', e => {
+  const k = e.target.dataset.lm; if (!k) return; const v = +e.target.value;
+  if (!(v >= 0)) return; snap(); S.cfg[k] = v; changed(); renderLM();
+});
+const nomeArqLM = ext => ((S.nome || 'projeto').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'projeto') + '-lista-de-materiais.' + ext;
+function linhasLM() {
+  const { itens } = materiais(); let n = 0;
+  return [ [ 'Item', 'Grupo', 'Descrição', 'Unidade', 'Quantidade', 'Onde' ], ...itens.map(it => [ ++n, it.g, it.desc, it.un, it.q, it.obs ]) ];
+}
+async function salvarArq(filename, blob) {
+  try { if (DL) await DL.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(`Lista de materiais salva como ${filename}.`); }
+  catch (err) { toast('O download foi cancelado ou não foi permitido.', 'warn'); }
+}
+$('#lmCsv').onclick = () => {
+  const data = '﻿' + linhasLM().map(r => r.map(x => { const t = String(x ?? ''); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(';')).join('\r\n');
+  salvarArq(nomeArqLM('csv'), new Blob([ data ], { type: 'text/csv' }));
+};
+/* planilha XLSX mínima (Office Open XML) com uma aba */
+async function xlsxLM() {
+  const X = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => String.fromCharCode(65 + i), lin = linhasLM();
+  const tit = [ [ `Lista de materiais – ${S.nome || 'Projeto'}` ], [ `Gerada em ${new Date().toLocaleDateString('pt-BR')}; acréscimo de ${br(perdaLM())}% para perdas e sobras nos itens em metros.` ], [] ];
+  const todas = [ ...tit, ...lin ], h0 = tit.length;
+  const rows = todas.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => { const ref = col(j) + (i + 1), st = i === 0 || i === h0 ? ' s="1"' : '';
+    return typeof v === 'number' ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${X(v)}</t></is></c>`; }).join('')}</row>`).join('');
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${h0 + 1}" topLeftCell="A${h0 + 2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="80" customWidth="1"/><col min="4" max="4" width="9" customWidth="1"/><col min="5" max="5" width="12" customWidth="1"/><col min="6" max="6" width="40" customWidth="1"/></cols><sheetData>${rows}</sheetData><autoFilter ref="A${h0 + 1}:F${todas.length}"/></worksheet>`;
+  const enc = t => new TextEncoder().encode(t);
+  return zipFiles([
+    { nome: '[Content_Types].xml', bytes: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>') },
+    { nome: '_rels/.rels', bytes: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { nome: 'xl/workbook.xml', bytes: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Materiais" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Materiais!$A$' + (h0 + 1) + ':$F$' + todas.length + '</definedName></definedNames></workbook>') },
+    { nome: 'xl/_rels/workbook.xml.rels', bytes: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') },
+    { nome: 'xl/styles.xml', bytes: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>') },
+    { nome: 'xl/worksheets/sheet1.xml', bytes: enc(sheet) },
+  ]).then(b => new Blob([ b ], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+}
+$('#lmXlsx').onclick = async () => { busy('Gerando a planilha…'); let b; try { b = await xlsxLM(); } finally { busy(''); } salvarArq(nomeArqLM('xlsx'), b); };
+window.__teste.materiais = materiais; window.__teste.xlsxLM = xlsxLM;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#qc').hidden) { e.stopImmediatePropagation(); $('#qc').hidden = true; renderAll(); } else if (e.key === 'Escape' && !$('#lm').hidden) { e.stopImmediatePropagation(); $('#lm').hidden = true; renderAll(); } }, true);
 
 /* ================= início ================= */
 renderPal(); renderAll(); updSave();
