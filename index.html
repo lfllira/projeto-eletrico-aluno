@@ -814,6 +814,7 @@ const brA = v => v == null ? '?' : br(v);
 /* ================= dimensionamento (NBR 5410) ================= */
 const tensaoLig = lig => { const [ ff, fn ] = (S.cfg.sistema || '380/220').split('/').map(Number); return lig === 'FF' ? ff : fn; };
 const SECOES = [ 1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95 ];
+const DIAMS = [ 16, 20, 25, 32, 40, 50, 60 ];
 const METODO = { B1: 'B1 – condutores isolados em eletroduto embutido em alvenaria', B2: 'B2 – cabo multipolar em eletroduto embutido em alvenaria', C: 'C – cabos unipolares ou multipolares sobre parede', D: 'D – cabos em eletroduto enterrado no solo' };
 const DISJ = [ 6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 70, 80, 100, 125 ];
 const RHO = 1 / 56;
@@ -1226,13 +1227,15 @@ function propsEletro(e) {
   const n = e.pts.length, L = [ ...new Set(S.pontos.filter(isLuz).map(p => p.comando).filter(Boolean)) ].sort();
   let h = `<h3>Eletroduto</h3><div class="cat">${n} vértices · ${e.cond.length} condutores</div>`
     + `<label class="f">Tipo de instalação<select data-ef="tipo">${Object.entries(ETIPO).map(([ k, v ]) => `<option value="${k}"${e.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`
-    + `<div class="row"><label class="f" style="flex:1">Diâmetro<select data-ef="diam">${[ 16, 20, 25, 32, 40 ].map(v => `<option value="${v}"${+e.diam === v ? ' selected' : ''}>${v} mm</option>`).join('')}</select></label>`
+    + `<div class="row"><label class="f" style="flex:1">Diâmetro<select data-ef="diam">${DIAMS.map(v => `<option value="${v}"${+e.diam === v ? ' selected' : ''}>${v} mm</option>`).join('')}</select></label>`
+    + `</div><label class="f">Material (todos os eletrodutos)<select data-ef="cfg_eletro"><option value="corrugado"${S.cfg.eletro !== 'rigido' ? ' selected' : ''}>PVC corrugado flexível (NBR 15465)</option><option value="rigido"${S.cfg.eletro === 'rigido' ? ' selected' : ''}>PVC rígido</option></select></label><div class="row">`
     + (n === 2 ? `<label class="f" style="flex:1">Traçado<select data-ef="forma"><option value="curva"${e.forma === 'curva' ? ' selected' : ''}>Curvo</option><option value="reta"${e.forma !== 'curva' ? ' selected' : ''}>Reto</option></select></label>` : '') + `</div>`
     + `<div class="row" style="margin:-2px 0 10px">${n === 2 && e.forma === 'curva' ? `<button class="pb sm" data-a="eflip">Inverter curva</button>` : ''}<button class="pb sm" data-a="ereorg" title="Recalcula a curvatura de todos os eletrodutos (exceto os invertidos à mão)">Evitar cruzamentos (todos)</button></div>`
     + `<label class="f">Marcação dos condutores<select data-ef="marca"><option value="simb"${!e.marca || e.marca === 'simb' ? ' selected' : ''}>Símbolos sobre o eletroduto</option><option value="chamada"${e.marca === 'chamada' ? ' selected' : ''}>Linha de chamada</option><option value="legenda"${e.marca === 'legenda' ? ' selected' : ''}>Letra com legenda${e.tag ? ' (' + esc(e.tag) + ')' : ''}</option></select><small>${e.marca === 'chamada' ? 'Arraste os símbolos na planta para afastá-los do eletroduto.' : e.marca === 'legenda' ? 'A legenda aparece ao lado da planta; arraste-a para reposicioná-la.' : 'Para trechos congestionados, use linha de chamada ou legenda.'}</small></label>`
     + `<label class="f">Posição da marcação dos condutores<input data-ef="pos" type="range" min=".1" max=".9" step=".05" value="${e.pos ?? .5}" style="min-height:30px;padding:0;border:0;background:none"></label>`;
   const grupos = {}; e.cond.forEach((c, i) => (grupos[c.c] ||= []).push([ c, i ]));
   h += `<h4>Condutores</h4>` + (e.cond.length ? Object.keys(grupos).sort((a, b) => ordK(a) - ordK(b) || a.localeCompare(b)).map(k => `<div class="help" style="margin:4px 0"><b style="color:var(--ink)">${esc(nomeAlim(k))}</b> · ${esc(secaoDe(k))} mm²</div><div class="row" style="margin-bottom:6px">${grupos[k].sort((a, b) => ORDF[a[0].f] - ORDF[b[0].f]).map(([ c, i ]) => `<button class="pb sm" data-a="edelc" data-i="${i}" title="Remover">${FIO[c.f]}${c.f === 'R' ? ' ' + esc(c.l || '?') : ''} ✕</button>`).join('')}</div>`).join('') : '<div class="help">Nenhum condutor ainda.</div>');
+  h += ehAluno() ? `<label class="f">Taxa de ocupação (%)<input data-ef="al_taxa" type="number" step=".1" min="0" value="${esc(e.al?.taxa ?? '')}"${e.cond.length ? '' : ' disabled'}><small>NBR 5410 (6.2.11.1.6): até 53% com um condutor, 31% com dois e 40% com três ou mais. Escolha o diâmetro acima de acordo.</small></label>` : painelOcupacao(e);
   h += `<div class="cc" style="margin-top:10px"><label class="f">Circuito<select data-ef="addc">${S.circuitos.map(c => `<option value="${esc(c.num)}"${S.ultimoE.addc === c.num ? ' selected' : ''}>${esc(c.num)}${c.desc ? ' – ' + esc(c.desc) : ''}</option>`).join('') || '<option value="">(crie circuitos primeiro)</option>'}</select></label>`
     + `<div class="row" style="margin-bottom:8px"><button class="pb sm" data-a="eadd" data-f="F">+ Fase</button><button class="pb sm" data-a="eadd" data-f="N">+ Neutro</button><button class="pb sm" data-a="eadd" data-f="T">+ Terra</button><button class="pb sm go" data-a="eadd" data-f="FNT">+ F, N e T</button></div>`
     + `<div class="row" style="margin-bottom:8px;align-items:end"><label class="f" style="flex:1;margin:0">Retorno do grupo<select data-ef="addl">${L.map(l => `<option${S.ultimoE.addl === l ? ' selected' : ''}>${esc(l)}</option>`).join('') || '<option value="">(sem grupos)</option>'}</select></label><button class="pb sm" data-a="eaddR">+ Retorno</button></div>`
@@ -1485,11 +1488,12 @@ function verifComandos() {
   for (const c of S.circuitos) { if (!c.desc) probs.push(`Circuito ${c.num} sem descrição.`); if (c.qd == null) probs.push(`Circuito ${c.num} sem quadro.`); }
   if (S.pontos.some(isCarga) && !quadros().length) probs.push('Nenhum quadro de distribuição lançado.');
   probs.push(...verifFios());
+  if (!ehAluno()) probs.push(...verifOcupacao());
   const u = [ ...new Set(probs) ];
   if (!S.pontos.length) return '';
   return `<h4>Verificação do projeto</h4>` + (u.length ? `<ul class="help" style="padding-left:18px;margin:4px 0;color:var(--r)">${u.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join('')}${u.length > 12 ? `<li>… e mais ${u.length - 12}</li>` : ''}</ul>` : `<div class="help">Nenhuma pendência encontrada.</div>`);
 }
-function pendHTML() { const L = pendenciasAluno(); return L.length ? `<h4>Cálculos a preencher</h4><ul class="help" style="padding-left:18px;margin:4px 0">${L.slice(0, 15).map(x => `<li>${esc(x)}</li>`).join('')}${L.length > 15 ? `<li>… e mais ${L.length - 15}</li>` : ''}</ul><div class="note">Preencha no Quadro de cargas.</div>` : ''; }
+function pendHTML() { const L = pendenciasAluno(); return L.length ? `<h4>Cálculos a preencher</h4><ul class="help" style="padding-left:18px;margin:4px 0">${L.slice(0, 15).map(x => `<li>${esc(x)}</li>`).join('')}${L.length > 15 ? `<li>… e mais ${L.length - 15}</li>` : ''}</ul><div class="note">Preencha no Quadro de cargas; a taxa de ocupação, no painel de cada eletroduto.</div>` : ''; }
 function propsVazio() {
   const n = S.pontos.length;
   return `<label class="f">Nome do projeto<input data-g="nome" value="${esc(S.nome)}"></label>
@@ -1662,7 +1666,7 @@ $('#props').addEventListener('change', e => {
     if (ef === 'addc') { S.ultimoE.addc = v; return; }
     if (ef === 'addl') { S.ultimoE.addl = v; return; }
     snap();
-    if (ef === 'pos') el.pos = +v; else if (ef === 'diam') el.diam = +v; else el[ef] = v;
+    if (ef === 'pos') el.pos = +v; else if (ef === 'diam') el.diam = +v; else if (ef === 'al_taxa') (el.al ||= {}).taxa = v; else if (ef === 'cfg_eletro') S.cfg.eletro = v; else el[ef] = v;
     if (ef === 'marca' && v === 'legenda' && !el.tag) el.tag = proxTag();
     if (ef === 'forma' && v === 'curva' && !el.kManual) melhorCurva(el);
     if (ef === 'tipo' || ef === 'diam' || ef === 'forma') S.ultimoE[ef] = el[ef];
@@ -1701,6 +1705,8 @@ $('#props').addEventListener('click', e => {
     if (a === 'eflip') { el.k = -curvK(el); el.kManual = true; delete el.flip; }
     else if (a === 'ereorg') { const lst = S.eletrodutos.filter(x => !x.kManual); const n = reorganizarCurvas(lst); const t = totalCruzamentos(); toast(t ? `Curvas reorganizadas. Restam ${t} ${t === 1 ? 'cruzamento' : 'cruzamentos'} que a curvatura não consegue evitar; mude o traçado ou acrescente vértices.` : 'Curvas reorganizadas: nenhum cruzamento entre eletrodutos.'); }
     else if (a === 'edelc') el.cond.splice(+e.target.dataset.i, 1);
+    else if (a === 'ediam' && !ehAluno()) { const m = ocupacao(el).min; if (m) el.diam = m; }
+    else if (a === 'ediamall' && !ehAluno()) { let n = 0; for (const x of S.eletrodutos) { if (!x.cond.length) continue; const m = ocupacao(x).min; if (m && +x.diam !== m) { x.diam = m; n++; } } toast(n ? `${n} eletroduto(s) redimensionado(s) pela taxa de ocupação.` : 'Todos os eletrodutos já estão com o diâmetro mínimo.'); }
     else if (a === 'ealim') { let k = e.target.dataset.k; if (k === 'AL') { const q = $('#props [data-ef="addq"]')?.value; if (!q) { toast('Lance um quadro de distribuição primeiro.', 'warn'); return; } k = 'AL:' + q; } addAlim(el, k); }
     else if (a === 'eadd') { const c = $('#props [data-ef="addc"]')?.value; S.ultimoE.addc = c; for (const f of e.target.dataset.f.split('')) addFio(el, f, c); }
     else if (a === 'eaddR') { const l = $('#props [data-ef="addl"]')?.value; if (!l) { toast('Ainda não há grupos de comando (letras) nas lâmpadas.', 'warn'); return; } S.ultimoE.addl = l; const lp = lampadasDe([ l ]).find(q => q.circuito); if (!lp) { toast(`As lâmpadas do grupo ${l} ainda não têm circuito.`, 'warn'); return; } addFio(el, 'R', cnum(lp.circuito), l); }
@@ -2307,6 +2313,7 @@ function pendenciasAluno() {
   const e = alE(), fe = { C: 'carga instalada', D: 'demanda', cat: 'categoria', InG: 'disjuntor geral', sEnt: 'ramal de entrada', sAl: 'alimentador', sAt: 'aterramento' };
   const fl = Object.keys(fe).filter(k => e[k] === '' || e[k] == null).map(k => fe[k]);
   if (quadros().length && fl.length) L.push(`Entrada de energia: falta ${fl.join(', ')}.`);
+  for (const el of S.eletrodutos) if (el.cond.length && numA(el.al?.taxa) == null) L.push(`Eletroduto ${el.id}: falta taxa de ocupação.`);
   return L;
 }
 
