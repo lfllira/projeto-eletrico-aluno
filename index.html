@@ -168,23 +168,45 @@ header{grid-area:top;color:var(--ink);z-index:3}
 </main>
 
 <style>
-#props{grid-area:props;--panel:#1c2123;--ink:#e6ebe8;--mute:#95a29c;--line:#30393b;--field:#151a1b;--gd:#5fd773;--r:#ff6b6f;--icon:#c3cec6;color-scheme:dark;background:var(--panel);color:var(--ink);border-left:1px solid #0b0e0f;overflow-y:auto;padding:0 14px 14px}
-#props .phd{display:flex;align-items:center;gap:8px;margin:0 -14px 12px;padding:0 14px;height:38px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.3px;position:sticky;top:0;background:var(--panel);z-index:1}
-#props .phd span{height:100%;display:flex;align-items:center;box-shadow:inset 0 -2px 0 #3dbb52}
+#props{grid-area:props;background:var(--panel);color:var(--ink);border-left:1px solid var(--line);overflow-y:auto;padding:0 14px 14px}
+#props .phd{display:flex;margin:0 -14px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
+#props .phd button,#props .phd span{flex:1;background:transparent;border:0;padding:10px 4px 9px;font-size:12.5px;color:var(--mute);display:flex;justify-content:center;align-items:center;gap:6px;white-space:nowrap}
+#props .phd span{justify-content:flex-start;padding-left:14px;color:var(--ink);font-weight:700}
+#props .phd button:hover{color:var(--ink)}
+#props .phd [aria-selected=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--g)}
+#props .phd i{font-style:normal;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 5px;line-height:16px;background:#f5c04a;color:#1a1f1a}
+#props .phd i.ok{background:color-mix(in srgb,var(--g) 22%,transparent);color:var(--gd)}
+#props .phd i.err{background:var(--r);color:#fff}
+#props h3{display:flex;align-items:center;gap:8px}
+#props h3 .pic{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--g) 12%,transparent)}
+#props h3 .pic svg{width:20px;height:20px}
+.sec{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin:12px 0 8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
+.ccard{border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--g) 5%,var(--panel));padding:10px 10px 8px;margin:14px 0 10px}
+.ccard .t{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
+.ccard .t span{color:#1f5fbf;font-size:12px;white-space:nowrap}
+:root[data-theme=dark] .ccard .t span{color:#7fb0ff}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.kv div{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 7px;color:var(--mute);font-size:10.5px;line-height:1.25}
+.kv b{display:block;color:var(--ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv b.nd{color:var(--mute);font-weight:400}
+.ccard .note{margin-top:6px}
+.vlist{list-style:none;padding:0;margin:0 0 12px;font-size:12.5px}
+.vlist li{display:flex;gap:8px;padding:7px 8px;border-radius:6px;margin-bottom:4px;border:1px solid var(--line)}
+.vlist li b{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;color:#fff;background:#c98a00;margin-top:1px}
+.vlist li.erro b{background:var(--r)}
+.vlist li.ok{border-color:color-mix(in srgb,var(--g) 40%,transparent);background:color-mix(in srgb,var(--g) 8%,transparent)}.vlist li.ok b{background:var(--g)}
 #props h3{margin:0 0 2px;font-size:15px}
 #props .cat{font-size:12px;color:var(--mute);margin-bottom:12px}
-#props a{color:#7fc8ff}
 .f{display:block;margin-bottom:9px;font-size:11.5px;color:var(--mute)}
 .f input,.f select{display:block;width:100%;margin-top:3px;min-height:32px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);font-size:13.5px;color:var(--ink)}
 .f small{display:block;margin-top:3px;font-size:11px}
 .ro{display:block;margin-top:3px;padding:6px 9px;border-radius:6px;background:color-mix(in srgb,var(--g) 12%,transparent);color:var(--ink);font-size:13.5px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .pb{flex:1 0 auto;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 8px;white-space:nowrap;color:var(--ink)}
-#props .pb{min-height:32px;background:#232a2c;font-size:12.5px}
-#props .pb:hover{background:#2b3436}
+#props .pb{min-height:32px;font-size:12.5px}
 .pb.go{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
 .pb.del{color:var(--r);border-color:var(--r)}
-#props .pb.del{border-color:color-mix(in srgb,var(--r) 45%,transparent)}
 .help{font-size:13px;color:var(--mute)}
 .help ol{padding-left:18px;margin:6px 0 14px}.help li{margin-bottom:4px}
 table.res{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
@@ -196,7 +218,6 @@ h4{font-size:13px;margin:18px 0 4px;color:var(--gd)}
 :root[data-theme=dark] h4{color:var(--g)}
 .note{font-size:12px;color:var(--mute);margin-top:6px}
 .cc{border:1px solid var(--line);border-radius:8px;padding:10px 10px 4px;margin-bottom:10px}
-#props .cc{background:#232a2c}
 .cc.falta{border-color:var(--r)}
 .cch{display:flex;justify-content:space-between;gap:6px;font-size:13px;margin-bottom:8px}
 .cch b{font-size:15px;color:var(--gd)}
@@ -1484,46 +1505,117 @@ function alternarLampada(lamp) {
 /* ================= propriedades ================= */
 function field(lbl, f, val, type = 'text', extra = '') { return `<label class="f">${lbl}<input data-f="${f}" type="${type}" value="${esc(val ?? '')}" ${extra}></label>`; }
 function classeSel(p) { return `<label class="f">Classe de carga (DIS-NOR-030, 6.27)<select data-f="classe">${Object.entries(CLASSES).map(([ k, v ]) => `<option value="${k}"${p.classe === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`; }
-function renderProps() { renderProps0(); $('#props').insertAdjacentHTML('afterbegin', '<div class="phd"><span>Propriedades</span></div>'); barraResumo(); }
+/* painel de propriedades em abas: Propriedades, Circuito e Verificação (ponto único ou nada selecionado) */
+let pTab = 'prop';
+function renderProps() {
+  const ps = selPts(), outro = (selCom != null && comById(selCom)) || (selE && eById(selE)) || ps.length > 1;
+  const tab = outro ? 'prop' : pTab, el = $('#props');
+  renderProps0(tab);
+  let cab = '<span>Propriedades</span>';
+  if (!outro) {
+    const v = ps.length ? verifPonto(ps[0]) : probsProjeto().map(t => ({ nivel: nivelProb(t) })), ne = v.filter(x => x.nivel === 'erro').length;
+    const badge = `<i class="${!v.length ? 'ok' : ne ? 'err' : ''}">${v.length || '✓'}</i>`;
+    const nc = ps.length ? (ps[0].tipo === 'qd' || !ps.length ? 'Circuitos' : 'Circuito') : 'Circuitos';
+    cab = [ [ 'prop', ps.length ? 'Propriedades' : 'Projeto' ], [ 'circ', nc ], [ 'verif', 'Verificação' + badge ] ].map(([ k, t ]) => `<button type="button" role="tab" data-ptab="${k}" aria-selected="${tab === k}">${t}</button>`).join('');
+  }
+  el.insertAdjacentHTML('afterbegin', `<div class="phd" role="tablist">${cab}</div>`);
+  barraResumo();
+}
+const kvB = (v, u = '') => v == null || v === '' ? '<b class="nd">—</b>' : `<b>${esc(v)}${u}</b>`;
+const PIC = { ilum: '<circle cx="12" cy="12" r="7"/><path d="M5 12h14M12 5v14"/>', cmd: '<circle cx="12" cy="15" r="3"/><path d="M12 12V5"/>', tug: '<path d="M6 17h12L12 6z"/>', tue: '<path d="M6 17h12L12 6z" fill="currentColor"/>', qd: '<rect x="4" y="7" width="16" height="10"/><path d="M4 17L20 7" />', ent: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/>' };
+const picHTML = p => { const c = TIPOS[p.tipo].cat, k = c.startsWith('tue') ? 'tue' : c; return `<span class="pic ico" style="color:${CAT[c].cor}"><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[k] || PIC.ent}</svg></span>`; };
+/* cartão-resumo do circuito: valores do programa ou do aluno, conforme o modo (VC) */
+function cartaoResumo(c) {
+  const i = infoC(c.num), v = VC(c), al = ehAluno(), lig = c.lig === 'FF' ? 'F+F' : 'F+N';
+  const disj = v.In != null ? `${br(v.In)} A${v.curva ? ' · ' + v.curva : ''}` : null;
+  const dr = al ? (v.dr ? drNome(v.dr) + (v.drIn != null ? ` ${br(v.drIn)} mA` : '') : null) : (v.dr ? drNome(v.dr) : 'sem DR');
+  return `<div class="ccard"><div class="t">Circuito ${esc(c.num)} · ${esc(c.desc || i.tipo)}<span>${lig}${i.tipo === 'Iluminação' ? '' : '+PE'} · ${v.V} V</span></div><div class="kv">`
+    + `<div>Potência${kvB(br(i.pot), ' VA')}</div><div>I<sub>B</sub>${kvB(v.Ib == null ? null : br(+v.Ib.toFixed(1)), ' A')}</div><div>Seção${kvB(v.secao == null ? null : br(v.secao), ' mm²')}</div>`
+    + `<div>Disjuntor${kvB(disj)}</div><div>ΔV${kvB(v.dv == null ? null : br(+v.dv.toFixed(2)), '%')}</div><div>DR${kvB(dr)}</div></div>`
+    + (al ? '<div class="note">Valores informados por você no Quadro de cargas; "—" indica campo ainda não preenchido.</div>' : '') + '</div>';
+}
+/* pendências de desenho e consistência de um ponto (sem critérios normativos de cálculo) */
+function verifPonto(p, fios = verifFios()) {
+  const it = [], add = (nivel, txt) => it.push({ nivel, txt }), cat = TIPOS[p.tipo].cat;
+  if (isCarga(p)) {
+    const c = circ(p.circuito);
+    if (!cnum(p.circuito)) add('erro', 'Ponto sem circuito.');
+    else if (c) { if (!c.desc) add('aviso', `Circuito ${c.num} sem descrição.`); if (c.qd == null) add('aviso', `Circuito ${c.num} sem quadro.`); if (infoC(c.num).mix) add('aviso', `Circuito ${c.num} mistura tipos de carga.`); }
+    if (!(+p.potencia > 0)) add('erro', 'Potência não informada.');
+    if (!p.ambiente) add('aviso', 'Ambiente não informado.');
+  }
+  if (isLuz(p)) { if (!p.comando) add('erro', 'Lâmpada sem grupo de comando.'); else if (!S.pontos.some(q => isCmd(q) && letras(q.comandos).includes(p.comando))) add('erro', `Grupo "${p.comando}" sem interruptor.`); }
+  if (isCmd(p)) { const L = letras(p.comandos), cs = circuitosDoComando(p); if (!L.length) add('erro', 'Interruptor sem lâmpada associada.'); for (const x of L) if (!lampadasDe([ x ]).length) add('erro', `Grupo "${x}" sem lâmpada.`); if (cs.length > 1) add('erro', `Comanda circuitos diferentes (${cs.join(', ')}).`); }
+  if (cat === 'qd') for (const c of S.circuitos.filter(c => c.qd === p.id)) { if (!c.desc) add('aviso', `Circuito ${c.num} sem descrição.`); if (!infoC(c.num).n) add('aviso', `Circuito ${c.num} sem pontos.`); }
+  const re = new RegExp(`nº ${p.id}:`);
+  for (const t of fios) if (re.test(t)) add(/sem eletroduto/.test(t) ? 'aviso' : 'erro', t.replace(/^[^:]*:\s*/, '').replace(/^./, m => m.toUpperCase()));
+  if (contR) for (const x of contR.itens) if (x.pts.includes(p.id) || (cat === 'qd' && contR.qd === p.id)) add(x.nivel, x.txt);
+  return it.filter((x, i) => it.findIndex(y => y.txt === x.txt) === i);
+}
+const nivelProb = t => /sem (grupo|lâmpada|interruptor|quadro)|falta |Nenhum quadro|comanda circuitos|sem eletroduto/i.test(t) ? 'erro' : 'aviso';
+const vlistHTML = (it, vazio) => `<ul class="vlist">${it.length ? it.map(x => `<li class="${x.nivel}"${x.pid != null ? ` data-vp="${x.pid}"` : ''}><b>${x.nivel === 'erro' ? '✕' : '!'}</b><span>${esc(x.txt)}</span></li>`).join('') : `<li class="ok"><b>✓</b><span>${vazio}</span></li>`}</ul>`;
+function abaCircuito(p) {
+  const cat = TIPOS[p.tipo].cat;
+  if (cat === 'qd') {
+    const v = VQ(p.id);
+    return `<div class="ccard"><div class="t">Alimentação de ${esc(p.nomeQd || 'QD')}<span>${v.nf === 3 ? '3F+N+PE' : v.nf === 2 ? '2F+N+PE' : 'F+N+PE'}</span></div><div class="kv">${ehAluno() ? '' : `<div>Carga${kvB(br(Math.round(v.VA || 0)), ' VA')}</div>`}<div>Disjuntor${kvB(v.In == null ? null : br(v.In), ' A')}</div><div>Seção${kvB(v.secao == null ? null : br(v.secao), ' mm²')}</div></div></div>` + painelQuadro(p);
+  }
+  if (cat === 'ent') {
+    const v = VEnt();
+    return `<div class="ccard"><div class="t">Entrada de energia<span>${esc(v.cat || '—')}</span></div><div class="kv"><div>Demanda${kvB(v.D == null ? null : br(+(+v.D).toFixed(2)), ' kVA')}</div><div>Disjuntor geral${kvB(v.InG == null ? null : br(v.InG), ' A')}</div><div>Ramal${kvB(v.sEnt == null ? null : br(v.sEnt), ' mm²')}</div><div>Alimentador${kvB(v.sAl == null ? null : br(v.sAl), ' mm²')}</div><div>Aterramento${kvB(v.sAt == null ? null : br(v.sAt), ' mm²')}</div><div>ΔV${kvB(v.dv == null ? null : br(+(+v.dv).toFixed(2)), '%')}</div></div></div><div class="help">Detalhes e cálculo da entrada na aba "Entrada de energia" do Quadro de cargas.</div>`;
+  }
+  const ns = isCmd(p) && cat === 'cmd' ? circuitosDoComando(p) : [ p.circuito ].filter(x => cnum(x));
+  const cs = ns.map(circ).filter(Boolean);
+  if (!cs.length) return `<div class="help">${isCmd(p) && cat === 'cmd' ? 'Este interruptor ainda não comanda lâmpadas com circuito. Associe as lâmpadas na aba Propriedades.' : 'Este ponto ainda não tem circuito. Informe o número na aba Propriedades.'}</div>`;
+  return cs.map(c => cartaoResumo(c) + cartaoC(c, c.qd != null ? byId(c.qd) : null) + `<div class="sec">Pontos do circuito ${esc(c.num)}</div><table class="res"><tbody>${S.pontos.filter(q => isCarga(q) && cnum(q.circuito) === c.num).map(q => `<tr${q.id === p.id ? ' class="on"' : ''}><td>${esc(TIPOS[q.tipo].nome)} nº ${q.id}</td><td>${esc(q.ambiente || '')}</td><td class="n">${br(+q.potencia || 0)}</td></tr>`).join('')}</tbody></table>`).join('');
+}
 function barraResumo() {
   const r = $('#resumo'); if (!r) return;
   r.innerHTML = PL ? `<span>Pontos <b>${S.pontos.length}</b></span><span>Circuitos <b>${S.circuitos.length}</b></span><span>Eletrodutos <b>${S.eletrodutos.length}</b></span>` : '';
   $('#docNome').textContent = S.nome || (PL ? S.planta.nome || '' : '');
 }
-function renderProps0() {
+function renderProps0(tab) {
   const el = $('#props'), ps = selPts();
   if (selCom != null && comById(selCom)) { el.innerHTML = propsComent(comById(selCom)); return; }
   if (selE && eById(selE)) { el.innerHTML = propsEletro(eById(selE)); return; }
-  if (!ps.length) { el.innerHTML = propsVazio(); return; }
+  if (!ps.length) { el.innerHTML = propsVazio(tab); return; }
   if (ps.length > 1) { el.innerHTML = propsMulti(ps); return; }
   const p = ps[0], t = TIPOS[p.tipo], cat = t.cat;
-  let h = `<h3>${esc(t.nome)}</h3><div class="cat">${esc(CAT[cat].nome)} · ponto nº ${p.id}</div>`;
+  let h = `<h3>${picHTML(p)}${esc(t.nome)}</h3><div class="cat">${esc(CAT[cat].nome)} · ponto nº ${p.id}</div>`;
+  if (tab === 'circ') { el.innerHTML = h + abaCircuito(p); return; }
+  if (tab === 'verif') { el.innerHTML = h + vlistHTML(verifPonto(p), 'Nenhuma pendência de desenho neste ponto.') + (cat === 'qd' ? `<div class="row"><button class="pb" data-a="cont">Verificar continuidade</button></div>` : '') + `<div class="note">Verificação de desenho e consistência (circuito, comandos, condutores nos eletrodutos e continuidade).</div>`; return; }
+  const sec = t => `<div class="sec">${t}</div>`;
+  h += sec('Identificação');
   if (cat === 'qd') {
     h += field('Identificação do quadro', 'nomeQd', p.nomeQd, 'text', 'placeholder="ex.: QDC-1"');
     const desc = new Set([ p.id ]); let mud = true; while (mud) { mud = false; for (const q of quadros()) if (q.pai != null && desc.has(q.pai) && !desc.has(q.id)) { desc.add(q.id); mud = true; } }
     h += `<label class="f">Alimentado por<select data-f="pai"><option value="">Quadro do medidor (entrada de energia)</option>${quadros().filter(q => !desc.has(q.id)).map(q => `<option value="${q.id}"${p.pai === q.id ? ' selected' : ''}>${esc(q.nomeQd || 'QD')} (nº ${q.id})</option>`).join('')}</select><small>Use para subquadros, como um quadro da piscina alimentado pelo quadro da casa.</small></label>`;
   }
   else if (cat === 'ent') h += `<div class="help" style="margin-bottom:12px">${p.tipo === 'entrega' ? 'Ponto onde o ramal de ligação da distribuidora chega à unidade. Ligue-o à caixa de medição com um eletroduto e o <b>ramal de entrada</b>.' : p.tipo === 'medidor' ? 'Caixa de medição do padrão de entrada. Dela sai o <b>alimentador</b> até o quadro geral; ligue também o <b>condutor de aterramento</b> vindo da haste.' : 'Haste de aterramento da fonte, junto à caixa de medição (DIS-NOR-030, 6.14.3). Ligue-a à caixa de medição com o <b>condutor de aterramento</b>.'} O dimensionamento aparece no quadro de cargas, aba Entrada de energia.</div><button class="pb go" data-a="lalim" style="width:100%;margin-bottom:12px">Lançar condutores da alimentação (poste → medição → quadros)</button>`;
-  else if (cat !== 'cmd') h += campoCircuito('circuito', p.circuito, 'Circuito');
-  if (cat === 'ilum') h += field('Potência (VA)', 'potencia', p.potencia, 'number', 'min="0" step="10"') + field('Grupo de comando (letra)', 'comando', p.comando, 'text', 'maxlength="3" placeholder="definido ao associar o interruptor"');
+  else if (cat !== 'cmd') h += `<div class="two">${campoCircuito('circuito', p.circuito, 'Circuito')}${field('Ambiente', 'ambiente', p.ambiente, 'text', 'placeholder="ex.: Cozinha"')}</div>`;
+  if (isCarga(p)) h += sec('Carga');
+  if (cat === 'ilum') h += `<div class="two">${field('Potência (VA)', 'potencia', p.potencia, 'number', 'min="0" step="10"')}${field('Comando (letra)', 'comando', p.comando, 'text', 'maxlength="3" placeholder="ao associar"')}</div>`;
   if (isCmd(p)) {
     const cs = circuitosDoComando(p), L = letras(p.comandos), orf = L.filter(x => !lampadasDe([ x ]).length);
     h += field('Grupos comandados (letras)', 'comandos', p.comandos, 'text', 'placeholder="ex.: a ou a,b"')
       + `<label class="f">Circuito associado (automático)<span class="ro">${cs.length ? esc(cs.join(', ')) : '—'}</span><small>Vem das lâmpadas comandadas; não aparece no desenho.${orf.length ? ` <b style="color:var(--r)">Sem lâmpada: ${esc(orf.join(', '))}.</b>` : ''}${cs.length > 1 ? ' <b style="color:var(--r)">Comanda lâmpadas de circuitos diferentes.</b>' : ''}</small></label>`
       + `<div class="row" style="margin-bottom:12px"><button class="pb go" data-a="assoc">Associar lâmpadas</button></div>`;
   }
+  if (cat === 'cmd') h += field('Ambiente', 'ambiente', p.ambiente, 'text', 'placeholder="ex.: Cozinha"');
   if (cat === 'tug') h += field('Potência (VA)', 'potencia', p.potencia, 'number', 'min="0" step="100"');
   if (cat.startsWith('tue')) {
     const L = EQUIP[cat];
     h += `<label class="f">Equipamento<select data-f="equipSel">${L.map((e, i) => `<option value="${i}"${p.equip === e[0] ? ' selected' : ''}>${esc(e[0])}</option>`).join('')}</select><small>Valores típicos; ajuste à placa do equipamento.</small></label>`
-      + field('Sigla', 'sigla', p.sigla, 'text', 'maxlength="4"') + field('Potência (W)', 'potencia', p.potencia, 'number', 'min="0" step="100"');
+      + `<div class="two">${field('Sigla', 'sigla', p.sigla, 'text', 'maxlength="4"')}${field('Potência (W)', 'potencia', p.potencia, 'number', 'min="0" step="100"')}</div>`;
   }
   if (isCarga(p)) h += classeSel(p);
+  if (cat === 'tug' || cat.startsWith('tue') || t.gira) h += sec('Instalação');
   if (cat === 'tug' || cat.startsWith('tue')) h += `<label class="f">Altura de instalação<select data-f="altura">${Object.entries(ALT).map(([ k, v ]) => `<option value="${k}"${p.altura === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
-  if (cat !== 'qd') h += field('Ambiente', 'ambiente', p.ambiente, 'text', 'placeholder="ex.: Cozinha"');
+  if (cat === 'ent') h += field('Ambiente', 'ambiente', p.ambiente, 'text', 'placeholder="ex.: Muro frontal"');
   if (t.gira) h += `<label class="f">Rotação (graus)</label><div class="row" style="margin:-6px 0 12px"><button class="pb" data-a="r+">⟲ 90°</button><button class="pb" data-a="r-">⟳ 90°</button><input data-f="rot" type="number" step="15" value="${esc(p.rot || 0)}" style="width:80px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 8px;font-size:16px;color:var(--ink)"></div>`;
   h += `<div class="row"><button class="pb" data-a="dup">Duplicar</button><button class="pb del" data-a="del">Excluir</button></div>`;
-  if (cat === 'qd') h += painelQuadro(p);
+  if (isCarga(p) && circ(p.circuito)) h += cartaoResumo(circ(p.circuito));
+  if (cat === 'qd') h += `<div class="help" style="margin-top:12px">Circuitos, alimentação e continuidade deste quadro estão na aba <b>Circuitos</b>.</div>`;
   el.innerHTML = h;
 }
 function propsMulti(ps) {
@@ -1559,7 +1651,7 @@ function resumoClasses() {
   const ks = Object.keys(m).sort(); if (!ks.length) return '';
   return `<h4>Carga instalada por classe</h4><table class="res"><tbody>${ks.map(k => `<tr><td>${esc(CLASSES[k] || k)}</td><td class="n">${br(m[k])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="n">${br(tot)}</td></tr></tfoot></table><div class="note">Base para o cálculo de demanda (DIS-NOR-030, item 6.27), que entrará na etapa de dimensionamento.</div>`;
 }
-function verifComandos() {
+function probsProjeto() {
   const probs = [];
   const ints = S.pontos.filter(isCmd);
   for (const l of S.pontos.filter(isLuz)) {
@@ -1571,13 +1663,19 @@ function verifComandos() {
   if (S.pontos.some(isCarga) && !quadros().length) probs.push('Nenhum quadro de distribuição lançado.');
   probs.push(...verifFios());
   if (!ehAluno()) probs.push(...verifOcupacao());
-  const u = [ ...new Set(probs) ];
+  return S.pontos.length ? [ ...new Set(probs) ] : [];
+}
+function verifComandos() {
   if (!S.pontos.length) return '';
-  return `<h4>Verificação do projeto</h4>` + (u.length ? `<ul class="help" style="padding-left:18px;margin:4px 0;color:var(--r)">${u.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join('')}${u.length > 12 ? `<li>… e mais ${u.length - 12}</li>` : ''}</ul>` : `<div class="help">Nenhuma pendência encontrada.</div>`);
+  const u = probsProjeto(), it = u.slice(0, 40).map(t => ({ nivel: nivelProb(t), txt: t }));
+  if (u.length > 40) it.push({ nivel: 'aviso', txt: `… e mais ${u.length - 40}` });
+  return vlistHTML(it, 'Nenhuma pendência encontrada.');
 }
 function pendHTML() { const L = pendenciasAluno(); return L.length ? `<h4>Cálculos a preencher</h4><ul class="help" style="padding-left:18px;margin:4px 0">${L.slice(0, 15).map(x => `<li>${esc(x)}</li>`).join('')}${L.length > 15 ? `<li>… e mais ${L.length - 15}</li>` : ''}</ul><div class="note">Preencha no Quadro de cargas; a taxa de ocupação, no painel de cada eletroduto.</div>` : ''; }
-function propsVazio() {
+function propsVazio(tab) {
   const n = S.pontos.length;
+  if (tab === 'circ') return `<h3>Circuitos do projeto</h3><div class="cat">${n} ${n === 1 ? 'ponto' : 'pontos'} · ${S.circuitos.length} ${S.circuitos.length === 1 ? 'circuito' : 'circuitos'}</div>${resumo()}${ehAluno() ? '' : resumoClasses()}`;
+  if (tab === 'verif') return `<h3>Verificação do projeto</h3><div class="cat">Desenho e consistência</div>${verifComandos() || vlistHTML([], 'Nenhum ponto lançado ainda.')}${ehAluno() ? pendHTML() : ''}${comentariosHTML()}`;
   return `<label class="f">Nome do projeto<input data-g="nome" value="${esc(S.nome)}"></label>
   <div class="help"><b style="color:var(--ink)">Como lançar os pontos</b><ol>
   <li>Escolha um símbolo no banco à esquerda e clique na planta para posicioná-lo.</li>
@@ -1586,7 +1684,7 @@ function propsVazio() {
   <li>Para os comandos: selecione o interruptor (ou vários, com Shift ou "Seleção múltipla"), toque em <b>Associar lâmpadas</b> e clique nas lâmpadas.</li>
   <li>Com a ferramenta <b>Eletroduto</b>, clique de símbolo em símbolo para traçar a tubulação; depois selecione cada eletroduto e indique os condutores (fase, neutro, retorno e terra).</li>
   <li>Arraste para mover. Tecla R gira, Delete exclui.</li></ol></div>
-  <h4>Resumo por circuito (${n} ${n === 1 ? 'ponto' : 'pontos'})</h4>${resumo()}${ehAluno() ? '' : resumoClasses()}${verifComandos()}${ehAluno() ? pendHTML() : ''}${comentariosHTML()}`;
+  ${comentariosHTML()}<div class="note">Resumo por circuito na aba <b>Circuitos</b>; pendências na aba <b>Verificação</b>.</div>`;
 }
 function setField(p, f, v) {
   if (f === 'potencia' || f === 'rot') v = v === '' ? '' : +v;
@@ -1757,6 +1855,7 @@ $('#props').addEventListener('change', e => {
   }
   const f = e.target.dataset.f, k = e.target.dataset.c;
   if (f === 'comandos' || f === 'comando' || f === 'circuito' || f === 'm_circuito') { syncCircuitos(); renderProps(); return; }
+  if (f === 'potencia' || f === 'classe' || f === 'ambiente') { renderProps(); return; }
   if (!k || k === 'desc') return;
   const c = circ(e.target.dataset.n); if (!c) return;
   const v = e.target.value; c.auto = false;
@@ -1772,6 +1871,7 @@ $('#props').addEventListener('change', e => {
   changed(); renderAll();
 });
 $('#props').addEventListener('click', e => {
+  const tb = e.target.closest('[data-ptab]'); if (tb) { pTab = tb.dataset.ptab; renderProps(); $('#props').scrollTop = 0; return; }
   const hi = e.target.closest('[data-hi]'); if (hi) { destacar(hi.dataset.hi); return; }
   if (e.target.dataset.a === 'cfit') { const n = e.target.dataset.n; if (hiC !== n) destacar(n); enquadrarC(n); return; }
   const ci = e.target.closest('[data-ci]'); if (ci) { focoCont(+ci.dataset.ci); return; }
