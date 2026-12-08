@@ -12,7 +12,7 @@
    PICTURE: a própria planta com os pontos lançados ocupa a tela
    COLOUR and TYPE: verde IF #2f9e41 (escuro #1d6b2a), vermelho IF #cd191e, branco; Open Sans
    LAYOUT: paleta à esquerda, prancha ao centro, propriedades à direita; empilha no celular */
-:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#111511);--panel:light-dark(#fff,#1a1f1a);--ink:light-dark(#1a1f1a,#e8ede8);--mute:light-dark(#566056,#a3ada3);--line:light-dark(#d3dbd3,#334033);--g:#2f9e41;--gd:#1d6b2a;--r:#cd191e;--paper:#fcfdfc;--field:light-dark(#fff,#232923)}
+:root{color-scheme:light dark;--bg:light-dark(#eef2ee,#111511);--panel:light-dark(#fff,#1a1f1a);--ink:light-dark(#1a1f1a,#e8ede8);--mute:light-dark(#566056,#a3ada3);--line:light-dark(#d3dbd3,#334033);--g:#2f9e41;--gd:#1d6b2a;--r:#cd191e;--paper:#fcfdfc;--field:light-dark(#fff,#232923);--gt:light-dark(#16502a,#0f2a17);--icon:light-dark(#2a3a2e,#c3cec6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -25,50 +25,99 @@ button{cursor:pointer}
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:215px minmax(0,1fr) 300px;grid-template-areas:"top top top" "pal cv props" "st st st";height:100%}
-header{grid-area:top;display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--gd);color:#fff;overflow-x:auto;border-bottom:4px solid var(--g)}
-header>*,#st>*{flex:none}
-header h1{font-size:16px;margin:0 12px 0 0;white-space:nowrap;font-weight:700;display:flex;align-items:center;gap:8px}
-header h1 i{display:inline-grid;grid-template-columns:repeat(2,7px);gap:2px}
-header h1 i b{width:7px;height:7px;background:#fff;border-radius:1px}
-header h1 i b:first-child{background:var(--r);border-radius:50%}
-.hb{background:transparent;border:1px solid #ffffff59;border-radius:6px;padding:7px 11px;white-space:nowrap;min-height:38px;color:#fff}
-.hb:hover{background:#ffffff1f}
-.hb.pri{background:var(--r);border-color:var(--r)}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:232px minmax(0,1fr) 300px;grid-template-areas:"top top top" "pal cv props" "st st st";height:100%}
+header{grid-area:top;color:var(--ink);z-index:3}
+.ico svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tbar{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;background:var(--gt);color:#fff;overflow-x:auto}
+.tbar>*{flex:none}
+.tbar h1{font-size:14px;margin:0;white-space:nowrap;font-weight:700;display:flex;align-items:center;gap:9px}
+.tbar h1 i{display:inline-grid;grid-template-columns:repeat(2,6px);gap:2px}
+.tbar h1 i b{width:6px;height:6px;background:#fff;border-radius:1px}
+.tbar h1 i b:first-child{background:var(--r);border-radius:50%}
+#docNome{font-size:12.5px;opacity:.78;border-left:1px solid #ffffff40;padding-left:12px;white-space:nowrap;max-width:32vw;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 .sp{flex:1}
-#saveState{font-size:12.5px;opacity:.85;white-space:nowrap}
+#saveState{font-size:11.5px;opacity:.75;white-space:nowrap}
+.hm{display:flex;align-items:center;font-size:12px;flex:none;position:relative}
+.hm select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.seg{display:flex;background:#ffffff1a;border-radius:7px;padding:2px}
+.seg button{background:transparent;border:0;color:#ffffffd9;padding:4px 13px;border-radius:5px;font-size:12px;min-height:28px}
+.seg button:hover{background:#ffffff1a}
+.seg button[aria-pressed=true]{background:#fff;color:var(--gt);font-weight:700}
+.hm b{background:#fff;color:var(--gt);padding:4px 12px;border-radius:6px;font-size:12px}
+.ribbon{display:flex;align-items:stretch;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 6px 0;overflow-x:auto;box-shadow:0 1px 3px #0000000f}
+.rg{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:0 8px;flex:none}
+.rg[hidden]{display:none}
+.rg .bs{display:flex;gap:2px;flex:1;align-items:flex-start}
+.rg .cap{font-size:10.5px;color:var(--mute);text-align:center;padding:3px 0 4px;letter-spacing:.3px}
+.rb{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:62px;padding:6px 6px 5px;border-radius:6px;font-size:11.5px;line-height:1.15;text-align:center;background:transparent;border:1px solid transparent;color:var(--ink)}
+.rb svg{color:var(--icon)}
+.rb.acc svg{color:var(--g)}
+.rb:hover,.rs:hover{background:color-mix(in srgb,var(--g) 9%,transparent)}
+.rb.on,.rs.on{background:color-mix(in srgb,var(--g) 14%,transparent);border-color:color-mix(in srgb,var(--g) 40%,transparent)}
+.rb[hidden]{display:none}
+.rcol{display:flex;flex-direction:column;gap:1px}
+.rs{display:flex;align-items:center;gap:7px;padding:3px 8px;border-radius:5px;font-size:11.5px;background:transparent;border:1px solid transparent;color:var(--ink);white-space:nowrap;min-height:26px;text-align:left}
+.rs svg{color:var(--icon)}
+.rs.pri{color:var(--r);font-weight:700}.rs.pri svg{color:var(--r)}
 </style>
 <div id="app">
 <header>
-  <h1><i><b></b><b></b><b></b><b></b><b></b><b></b></i>Projeto Elétrico Didático – Aluno</h1>
-  <button class="hb" id="bNovo">Novo</button>
-  <button class="hb" id="bDxf" title="Abrir planta em DWG ou DXF">Abrir planta (DWG/DXF)</button>
-  <button class="hb" id="bEx">Planta de exemplo</button>
-  <button class="hb" id="bAbrir" title="Abrir arquivo de projeto (.json)">Abrir projeto</button>
-  <button class="hb" id="bDXFout" title="Exportar planta com o projeto elétrico em DXF (abre no AutoCAD e pode ser salvo como DWG)">Exportar DXF</button>
-  <button class="hb" id="bQC" title="Quadro de cargas e dimensionamento dos circuitos">Quadro de cargas</button>
-  <button class="hb" id="bLM" title="Quantitativo de materiais do projeto, com exportação em planilha">Lista de materiais</button>
-  <button class="hb pri" id="bSalvar" title="Salvar arquivo do projeto (Ctrl+S)">Salvar projeto</button>
-  <span class="sp"></span>
-  <label class="hm" id="modoBox" title="Modo de trabalho">Modo <select id="selModo"><option value="projeto">Projeto</option><option value="aluno">Aluno</option><option value="professor">Professor</option></select></label>
-  <span id="saveState"></span>
+  <div class="tbar">
+    <h1><i><b></b><b></b><b></b><b></b><b></b><b></b></i>Projeto Elétrico Didático – Aluno</h1>
+    <span id="docNome"></span>
+    <span class="sp"></span>
+    <span id="saveState"></span>
+    <label class="hm" id="modoBox" title="Modo de trabalho"><select id="selModo" aria-label="Modo de trabalho"><option value="projeto">Projeto</option><option value="aluno">Aluno</option><option value="professor">Professor</option></select><span class="seg" role="group" aria-label="Modo de trabalho"><button type="button" data-modo="projeto">Projeto</button><button type="button" data-modo="aluno">Aluno</button><button type="button" data-modo="professor">Professor</button></span></label>
+  </div>
+  <div class="ribbon ico" role="toolbar" aria-label="Ferramentas">
+    <div class="rg"><div class="bs">
+      <button class="rb" id="bNovo" title="Novo projeto"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/></svg>Novo</button>
+      <button class="rb" id="bAbrir" title="Abrir arquivo de projeto (.json)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>Abrir<br>projeto</button>
+      <div class="rcol">
+        <button class="rs" id="bDxf" title="Abrir planta em DWG ou DXF"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z"/><path d="M3 12h8v8M11 4v5M15 12h6M15 12v8"/></svg>Abrir planta DWG/DXF</button>
+        <button class="rs" id="bEx" title="Carregar a planta de exemplo"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v11H3z"/><path d="M9 21v-6h6v6"/></svg>Planta de exemplo</button>
+        <button class="rs pri" id="bSalvar" title="Salvar arquivo do projeto (Ctrl+S)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>Salvar projeto</button>
+      </div></div><div class="cap">Arquivo</div></div>
+    <div class="rg"><div class="bs">
+      <button class="rb acc on" id="tSel" title="Selecionar e mover (Esc)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>Selecionar</button>
+      <button class="rb" id="tMulti" title="Seleção múltipla: cada clique acrescenta ou retira um ponto (ou use Shift+clique)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 14h7v7h-7z" stroke-dasharray="2 2"/><path d="M12 6l8 4.5-3.5 1-2 3.5z"/></svg>Seleção<br>múltipla</button>
+      <div class="rcol">
+        <button class="rs" id="tUndo" title="Desfazer (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Desfazer</button>
+        <button class="rs" id="tRedo" title="Refazer (Ctrl+Y)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg>Refazer</button>
+      </div></div><div class="cap">Edição</div></div>
+    <div class="rg"><div class="bs">
+      <button class="rb acc" id="bQC" title="Quadro de cargas e dimensionamento dos circuitos"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M9 9v11M15 9v11M3 14.5h18"/></svg>Quadro de<br>cargas</button>
+      <button class="rb" id="bLM" title="Quantitativo de materiais do projeto, com exportação em planilha"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1 1 2-2M4 11l1 1 2-2M4 17l1 1 2-2"/></svg>Lista de<br>materiais</button>
+      <button class="rb" id="tCom" title="Comentar: clique para marcar um ponto ou arraste para destacar uma área" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/></svg>Comentar</button>
+      </div><div class="cap">Projeto</div></div>
+    <div class="rg"><div class="bs">
+      <button class="rb" id="bDXFout" title="Exportar planta com o projeto elétrico em DXF (abre no AutoCAD e pode ser salvo como DWG)"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/></svg>Exportar<br>DXF</button>
+      </div><div class="cap">Saída</div></div>
+  </div>
   <input type="file" id="fDxf" accept=".dxf,.dwg" hidden>
   <input type="file" id="fProj" accept=".json,application/json" hidden>
 </header>
 
 <style>
-#pal{grid-area:pal;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:10px}
-#pal h2{font-size:12px;color:var(--gd);margin:14px 4px 6px;font-weight:700}
-:root[data-theme=dark] #pal h2{color:var(--g)}
-#pal h2:first-child{margin-top:2px}
-.sym{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;min-height:44px;font-size:13px;line-height:1.2}
-.sym:hover{background:color-mix(in srgb,var(--g) 9%,transparent)}
-.sym.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 15%,transparent)}
-.sym svg{flex:none;width:34px;height:34px;background:var(--paper);border-radius:4px;border:1px solid var(--line)}
-#layers{margin-top:16px;font-size:13px}
+#pal{grid-area:pal;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:0 0 12px}
+.ph{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--mute);padding:10px 12px 9px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--line) 30%,var(--panel));position:sticky;top:0;z-index:1}
+.srch{margin:8px 10px 2px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:0 8px;color:var(--mute);background:var(--field)}
+.srch input{border:0;background:transparent;min-height:30px;font-size:12.5px;width:100%;outline:0}
+.srch:focus-within{border-color:var(--g)}
+#pal h2{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin:12px 12px 6px;font-weight:700}
+#pal h2[hidden]{display:none}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0 10px}
+.sym{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 2px 5px;min-height:70px;font-size:10.5px;line-height:1.15;text-align:center;color:var(--mute)}
+.sym[hidden]{display:none}
+.sym span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;hyphens:auto;-webkit-hyphens:auto}
+.sym:hover{background:color-mix(in srgb,var(--g) 8%,var(--field));color:var(--ink)}
+.sym.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 14%,var(--field));box-shadow:0 0 0 1px var(--g);color:var(--ink)}
+.sym svg{flex:none;width:30px;height:30px;background:var(--paper);border-radius:4px}
+#palVazio{padding:10px 12px;font-size:12px;color:var(--mute)}
+#layers{margin:16px 10px 0;font-size:12.5px}
 #layers summary{cursor:pointer;color:var(--mute);font-weight:600;padding:4px}
 #layers label{display:flex;gap:6px;align-items:center;padding:2px 4px;word-break:break-all}
-.lbtn{display:flex;gap:4px;margin:4px}.lbtn button{flex:1;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:30px;font-size:12px}
+.lbtn{display:flex;gap:4px;margin:4px}.lbtn button{flex:1;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:28px;font-size:12px}
 </style>
 <aside id="pal" aria-label="Banco de símbolos"></aside>
 
@@ -77,10 +126,13 @@ header h1 i b:first-child{background:var(--r);border-radius:50%}
 #svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 #svg.ins{cursor:crosshair}#svg.pan{cursor:grabbing}#svg.assoc{cursor:pointer}
 #planta{stroke:#8c958c;fill:none}
-.tools{position:absolute;top:10px;left:10px;display:flex;gap:4px;flex-wrap:wrap;max-width:calc(100% - 20px)}
-.tb{background:#fff;color:#1a1f1a;border:1px solid #c9d3c9;border-radius:6px;min-width:40px;min-height:40px;padding:0 10px;box-shadow:0 1px 3px #0001}
-.tb.on{background:var(--gd);color:#fff;border-color:var(--gd)}
-#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#1d6b2aef;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;max-width:92%;text-align:center;display:flex;gap:10px;align-items:center}
+#cv{background-color:var(--paper);background-image:radial-gradient(#dde3de 1px,transparent 1px);background-size:18px 18px}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;background:#fff;border:1px solid #d5dbd6;border-radius:8px;box-shadow:0 2px 8px #0000001a;overflow:hidden}
+.zoom button{width:36px;height:36px;display:grid;place-items:center;color:#2a3a2e;background:#fff;border:0;border-bottom:1px solid #d5dbd6}
+.zoom button:last-child{border-bottom:0}.zoom button:hover{background:#eef6ef}
+#resumo{position:absolute;left:12px;bottom:12px;background:#ffffffee;border:1px solid #d5dbd6;border-radius:8px;padding:5px 10px;font-size:11.5px;color:#5d665f;display:flex;gap:14px;pointer-events:none}
+#resumo:empty{display:none}#resumo b{color:#1d2420}
+#hint{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);background:#1d6b2aef;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;max-width:92%;text-align:center;display:flex;gap:10px;align-items:center}
 #hint[hidden]{display:none}
 #hint button{background:#fff;color:var(--gd);border:0;border-radius:14px;padding:4px 12px;font-weight:700;min-height:30px}
 #empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#566056;padding:24px}
@@ -95,23 +147,19 @@ header h1 i b:first-child{background:var(--r);border-radius:50%}
 #empty button.pri{background:var(--g);border-color:var(--g);color:#fff}
 #busy{position:absolute;inset:0;background:#fcfdfcd9;display:grid;place-items:center;font-weight:600;color:var(--gd);text-align:center;padding:20px}
 #busy[hidden]{display:none}
-#toast{position:absolute;top:58px;right:12px;max-width:min(380px,80%);display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+#toast{position:absolute;top:12px;right:12px;max-width:min(380px,80%);display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
 .tst{background:#1a1f1a;color:#fff;padding:9px 13px;border-radius:8px;font-size:13.5px;box-shadow:0 4px 14px #0003;pointer-events:auto}
 .tst.warn{background:var(--r)}
 .tst button{margin-left:8px;background:#fff;color:var(--r);border:0;border-radius:4px;padding:3px 8px;font-weight:700}
 </style>
 <main id="cv">
   <svg id="svg" xmlns="http://www.w3.org/2000/svg"><defs id="defs"></defs><g id="world"><g id="planta"></g><g id="eletro"></g><g id="simb"></g><g id="coment"></g><g id="ghost" opacity=".55" pointer-events="none"></g></g></svg>
-  <div class="tools">
-    <button class="tb on" id="tSel" title="Selecionar e mover (Esc)">Selecionar</button>
-    <button class="tb" id="tMulti" title="Seleção múltipla: cada clique acrescenta ou retira um ponto (ou use Shift+clique)">Seleção múltipla</button>
-    <button class="tb" id="tFit" title="Enquadrar a planta">Enquadrar</button>
-    <button class="tb" id="tZi" title="Aproximar">+</button>
-    <button class="tb" id="tZo" title="Afastar">−</button>
-    <button class="tb" id="tUndo" title="Desfazer (Ctrl+Z)">Desfazer</button>
-    <button class="tb" id="tRedo" title="Refazer (Ctrl+Y)">Refazer</button>
-    <button class="tb" id="tCom" title="Comentar: clique para marcar um ponto ou arraste para destacar uma área" hidden>Comentar</button>
+  <div class="zoom ico" role="toolbar" aria-label="Visualização">
+    <button id="tZi" title="Aproximar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg></button>
+    <button id="tZo" title="Afastar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/></svg></button>
+    <button id="tFit" title="Enquadrar a planta"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg></button>
   </div>
+  <div id="resumo" aria-live="off"></div>
   <div id="empty"><div><b>Nenhuma planta carregada</b>Abra uma planta em DWG ou DXF, ou comece pela planta de exemplo.<br>
     <button class="pri" id="eEx">Usar planta de exemplo</button><button id="eDxf">Abrir DWG/DXF</button></div></div>
   <div id="busy" hidden></div>
@@ -120,17 +168,23 @@ header h1 i b:first-child{background:var(--r);border-radius:50%}
 </main>
 
 <style>
-#props{grid-area:props;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px}
-#props h3{margin:0 0 2px;font-size:16.5px}
-#props .cat{font-size:12.5px;color:var(--mute);margin-bottom:12px}
-.f{display:block;margin-bottom:11px;font-size:13px;color:var(--mute)}
-.f input,.f select{display:block;width:100%;margin-top:3px;min-height:40px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);font-size:16px;color:var(--ink)}
-.f small{display:block;margin-top:3px;font-size:12px}
-.ro{display:block;margin-top:3px;padding:8px 9px;border-radius:6px;background:color-mix(in srgb,var(--g) 9%,transparent);color:var(--ink);font-size:15px}
+#props{grid-area:props;--panel:#1c2123;--ink:#e6ebe8;--mute:#95a29c;--line:#30393b;--field:#151a1b;--gd:#5fd773;--r:#ff6b6f;--icon:#c3cec6;color-scheme:dark;background:var(--panel);color:var(--ink);border-left:1px solid #0b0e0f;overflow-y:auto;padding:0 14px 14px}
+#props .phd{display:flex;align-items:center;gap:8px;margin:0 -14px 12px;padding:0 14px;height:38px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;letter-spacing:.3px;position:sticky;top:0;background:var(--panel);z-index:1}
+#props .phd span{height:100%;display:flex;align-items:center;box-shadow:inset 0 -2px 0 #3dbb52}
+#props h3{margin:0 0 2px;font-size:15px}
+#props .cat{font-size:12px;color:var(--mute);margin-bottom:12px}
+#props a{color:#7fc8ff}
+.f{display:block;margin-bottom:9px;font-size:11.5px;color:var(--mute)}
+.f input,.f select{display:block;width:100%;margin-top:3px;min-height:32px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--field);font-size:13.5px;color:var(--ink)}
+.f small{display:block;margin-top:3px;font-size:11px}
+.ro{display:block;margin-top:3px;padding:6px 9px;border-radius:6px;background:color-mix(in srgb,var(--g) 12%,transparent);color:var(--ink);font-size:13.5px}
 .row{display:flex;gap:6px;flex-wrap:wrap}
 .pb{flex:1 0 auto;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 8px;white-space:nowrap;color:var(--ink)}
+#props .pb{min-height:32px;background:#232a2c;font-size:12.5px}
+#props .pb:hover{background:#2b3436}
 .pb.go{background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
 .pb.del{color:var(--r);border-color:var(--r)}
+#props .pb.del{border-color:color-mix(in srgb,var(--r) 45%,transparent)}
 .help{font-size:13px;color:var(--mute)}
 .help ol{padding-left:18px;margin:6px 0 14px}.help li{margin-bottom:4px}
 table.res{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
@@ -142,6 +196,7 @@ h4{font-size:13px;margin:18px 0 4px;color:var(--gd)}
 :root[data-theme=dark] h4{color:var(--g)}
 .note{font-size:12px;color:var(--mute);margin-top:6px}
 .cc{border:1px solid var(--line);border-radius:8px;padding:10px 10px 4px;margin-bottom:10px}
+#props .cc{background:#232a2c}
 .cc.falta{border-color:var(--r)}
 .cch{display:flex;justify-content:space-between;gap:6px;font-size:13px;margin-bottom:8px}
 .cch b{font-size:15px;color:var(--gd)}
@@ -152,22 +207,25 @@ h4{font-size:13px;margin:18px 0 4px;color:var(--gd)}
 .cc .f{margin-bottom:8px}
 .cc .row .f{flex:1}
 .pb.sm{min-height:34px;font-size:13px;flex:none}
+#props .pb.sm{min-height:28px;font-size:12px}
 </style>
 <aside id="props" aria-label="Propriedades"></aside>
 
 <style>
-#st{grid-area:st;display:flex;gap:14px;align-items:center;padding:5px 12px;background:var(--panel);border-top:1px solid var(--line);font-size:12.5px;color:var(--mute);overflow-x:auto;white-space:nowrap}
+#st{grid-area:st;display:flex;gap:18px;align-items:center;padding:3px 12px;background:var(--gt);color:#ffffffcc;font-size:11.5px;overflow-x:auto;white-space:nowrap}
+#st>*{flex:none}
 #st label{display:flex;gap:5px;align-items:center}
-#st select{border:1px solid var(--line);border-radius:4px;background:var(--field);padding:2px 4px;min-height:30px}
+#st select{border:1px solid #ffffff33;border-radius:4px;background:#ffffff1a;color:#fff;padding:0 4px;min-height:22px;font-size:11.5px}#st select option{color:#1a1f1a}#st input[type=range]{accent-color:#7ddc8a}
 #coord{font-variant-numeric:tabular-nums;min-width:170px}
-#st a{color:var(--mute)}
+#st a{color:#ffffffcc}
 @media(max-width:900px){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"top" "pal" "cv" "props" "st"}
+  #docNome,#saveState,.rg .cap{display:none}
   #pal{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:6px}
-  #pal h2,#layers{display:none}
-  .sym{width:auto;flex:none;white-space:nowrap}.sym span{display:none}
+  #pal h2,#layers,.ph,.srch{display:none}
+  .pg{display:contents}
+  .sym{width:auto;flex:none;min-height:0;padding:4px}.sym span{display:none}
   #props{max-height:38vh;border-left:0;border-top:1px solid var(--line)}
-  .tb{min-height:36px;padding:0 8px;font-size:13px}
 }
 </style>
 <footer id="st">
@@ -184,7 +242,10 @@ h4{font-size:13px;margin:18px 0 4px;color:var(--gd)}
 <style>
 #qc,#lm{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
 #qc[hidden],#lm[hidden]{display:none}
-#qc .qh,#lm .qh{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--gd);color:#fff;border-bottom:4px solid var(--g);flex-wrap:wrap}
+.hb{background:transparent;border:1px solid #ffffff59;border-radius:6px;padding:6px 11px;white-space:nowrap;min-height:34px;color:#fff;font-size:13px}
+.hb:hover{background:#ffffff1f}
+.hb.pri{background:var(--r);border-color:var(--r)}
+#qc .qh,#lm .qh{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--gt);color:#fff;border-bottom:4px solid var(--g);flex-wrap:wrap}
 #qc .qh h2,#lm .qh h2{margin:0 10px 0 0;font-size:16px}
 #qc .qb,#lm .qb{flex:1;overflow:auto;padding:14px clamp(10px,2vw,24px)}
 .qtabs{display:flex;gap:4px;flex-wrap:wrap}
@@ -741,7 +802,7 @@ function setSel(ids) { selSet = new Set(ids); sel = ids.length ? ids[ids.length 
 const foto = () => JSON.stringify({ p: S.pontos, c: S.circuitos, e: S.eletrodutos, a: S.al || {}, m: S.coment || [] });
 function restaura(t) { const o = JSON.parse(t); if (Array.isArray(o)) { S.pontos = o; } else { S.pontos = o.p; S.circuitos = o.c || []; S.eletrodutos = o.e || []; if (o.a) S.al = o.a; if (o.m) S.coment = o.m; } if (selE && !eById(selE)) selE = null; }
 function snap() { undo.push(foto()); if (undo.length > 150) undo.shift(); redo = []; }
-function changed() { syncCircuitos(); dirtyFile = true; autosave(); updSave(); }
+function changed() { syncCircuitos(); dirtyFile = true; autosave(); updSave(); barraResumo(); }
 
 /* ================= circuitos ================= */
 const quadros = () => S.pontos.filter(p => p.tipo === 'qd');
@@ -1333,16 +1394,28 @@ function markOf(p) {
   return selSet.has(p.id) ? 'sel' : '';
 }
 function renderSimb(recalc = true) { secMemo = new Map(); if (recalc) { try { rotOff = layoutRotulos(); } catch (err) { rotOff = new Map(); console.error('layout', err); } } $('#eletro').innerHTML = S.eletrodutos.map(e => eletroSVG(e, marcaE(e))).join('') + legendaSVG(); $('#simb').innerHTML = S.pontos.map(p => symSVG(p, markOf(p))).join(''); $('#coment').innerHTML = coms().map(comSVG).join(''); }
-function renderAll() { renderSimb(); renderProps(); $('#empty').hidden = !!PL; }
+function renderAll() { renderSimb(); renderProps(); $('#empty').hidden = !!PL; barraResumo(); }
 
 function renderPal() {
   const groups = [ [ 'Iluminação', [ 'luz_teto', 'luz_parede', 'luz_tub' ] ], [ 'Comandos', [ 'int1', 'int2', 'intp', 'inti' ] ], [ 'Tomadas de uso geral', [ 'tug', 'tug_int' ] ], [ 'Tomadas de uso específico', [ 'tue_aq', 'tue_ref', 'tue_mot', 'tue_out' ] ], [ 'Quadros', [ 'qd' ] ], [ 'Entrada de energia', [ 'entrega', 'medidor', 'haste' ] ] ];
-  const eBtn = `<h2>Eletrodutos</h2><button class="sym${tool === ELETRO ? ' on' : ''}" data-k="${ELETRO}" title="Traçar eletrodutos"><svg viewBox="-1 -1 2 2"><path d="M-.75 .55Q0 -.75 .75 .55" stroke="#3a423a" stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/><path d="M-.12 -.35V.05M.06 -.39V.01M-.12 -.35H-.02" stroke="#1a1f1a" stroke-width="1.3" fill="none" vector-effect="non-scaling-stroke"/></svg><span>Eletroduto</span></button>`;
-  $('#pal').innerHTML = groups.map(([ g, ks ]) => `<h2>${g}</h2>` + ks.map(k => {
+  const eBtn = `<h2>Eletrodutos</h2><div class="pg"><button class="sym${tool === ELETRO ? ' on' : ''}" data-k="${ELETRO}" title="Traçar eletrodutos"><svg viewBox="-1 -1 2 2"><path d="M-.75 .55Q0 -.75 .75 .55" stroke="#3a423a" stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/><path d="M-.12 -.35V.05M.06 -.39V.01M-.12 -.35H-.02" stroke="#1a1f1a" stroke-width="1.3" fill="none" vector-effect="non-scaling-stroke"/></svg><span>Eletroduto</span></button></div>`;
+  $('#pal').innerHTML = `<div class="ph">Biblioteca de símbolos</div><label class="srch ico"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><input id="palBusca" type="search" placeholder="Buscar símbolo…" aria-label="Buscar símbolo" value="${esc(palFiltro)}"></label><div id="palVazio" hidden>Nenhum símbolo encontrado.</div>` + groups.map(([ g, ks ]) => `<h2>${g}</h2><div class="pg">` + ks.map(k => {
     const t = TIPOS[k], p = { tipo: k, ...t.def };
-    return `<button class="sym${tool === k ? ' on' : ''}" data-k="${k}" title="${esc(t.nome)}"><svg viewBox="-1 -1 2 2"><g transform="scale(1.3 -1.3)" color="${CAT[t.cat].cor}" stroke="currentColor" fill="none" stroke-width="1.4">${shape(p)}</g></svg><span>${esc(t.nome)}</span></button>`;
-  }).join('')).join('') + eBtn + `<details id="layers"><summary>Camadas da planta</summary><div class="lbtn"><button data-lall="1">Mostrar todas</button><button data-lall="0">Ocultar todas</button></div><div id="layList"></div></details>`;
-  renderLayers();
+    return `<button class="sym${tool === k ? ' on' : ''}" data-k="${k}" title="${esc(t.nome)}"><svg viewBox="-1 -1 2 2"><g transform="scale(1.3 -1.3)" color="${CAT[t.cat].cor}" stroke="currentColor" fill="none" stroke-width="1.4">${shape(p)}</g></svg><span>${esc(CURTO[k] || t.nome)}</span></button>`;
+  }).join('') + '</div>').join('') + eBtn + `<details id="layers"><summary>Camadas da planta</summary><div class="lbtn"><button data-lall="1">Mostrar todas</button><button data-lall="0">Ocultar todas</button></div><div id="layList"></div></details>`;
+  renderLayers(); filtraPal();
+}
+var CURTO = { luz_teto: 'Luz no teto', luz_parede: 'Arandela', luz_tub: 'Tubular', int1: 'Simples', int2: 'Duas seções', intp: 'Paralelo', inti: 'Intermediário', tug: 'TUG', tug_int: 'TUG com interruptor', tue_aq: 'Aquecimento', tue_ref: 'Climatização', tue_mot: 'Motores', tue_out: 'Outros', qd: 'Quadro', entrega: 'Ponto de entrega', medidor: 'Medição', haste: 'Aterramento' };
+var palFiltro = '';
+var semAc = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function filtraPal() {
+  const q = semAc(palFiltro.trim()); let n = 0;
+  for (const g of document.querySelectorAll('#pal .pg')) {
+    let vis = 0;
+    for (const b of g.querySelectorAll('.sym')) { const ok = !q || semAc(b.title + ' ' + b.textContent).includes(q); b.hidden = !ok; vis += ok; }
+    g.hidden = !vis; if (g.previousElementSibling?.tagName === 'H2') g.previousElementSibling.hidden = !vis; n += vis;
+  }
+  const v = $('#palVazio'); if (v) v.hidden = n > 0;
 }
 function renderLayers() {
   const el = $('#layList'); if (!el) return;
@@ -1411,7 +1484,13 @@ function alternarLampada(lamp) {
 /* ================= propriedades ================= */
 function field(lbl, f, val, type = 'text', extra = '') { return `<label class="f">${lbl}<input data-f="${f}" type="${type}" value="${esc(val ?? '')}" ${extra}></label>`; }
 function classeSel(p) { return `<label class="f">Classe de carga (DIS-NOR-030, 6.27)<select data-f="classe">${Object.entries(CLASSES).map(([ k, v ]) => `<option value="${k}"${p.classe === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`; }
-function renderProps() {
+function renderProps() { renderProps0(); $('#props').insertAdjacentHTML('afterbegin', '<div class="phd"><span>Propriedades</span></div>'); barraResumo(); }
+function barraResumo() {
+  const r = $('#resumo'); if (!r) return;
+  r.innerHTML = PL ? `<span>Pontos <b>${S.pontos.length}</b></span><span>Circuitos <b>${S.circuitos.length}</b></span><span>Eletrodutos <b>${S.eletrodutos.length}</b></span>` : '';
+  $('#docNome').textContent = S.nome || (PL ? S.planta.nome || '' : '');
+}
+function renderProps0() {
   const el = $('#props'), ps = selPts();
   if (selCom != null && comById(selCom)) { el.innerHTML = propsComent(comById(selCom)); return; }
   if (selE && eById(selE)) { el.innerHTML = propsEletro(eById(selE)); return; }
@@ -1636,6 +1715,7 @@ svg.addEventListener('dblclick', () => { if (tool === ELETRO && drawE) fimE(fals
 svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 
 /* ================= painéis ================= */
+$('#pal').addEventListener('input', e => { if (e.target.id === 'palBusca') { palFiltro = e.target.value; filtraPal(); } });
 $('#pal').addEventListener('click', e => {
   const b = e.target.closest('.sym'); if (b) { if (tool === ASSOC) fimAssoc(); if (tool === ELETRO && drawE) fimE(false); setTool(tool === b.dataset.k ? null : b.dataset.k); return; }
   const la = e.target.dataset.lall; if (la != null && PL) { S.cfg.ocultas = la === '1' ? [] : [ ...PL.layerNames ]; renderLayers(); autosave(); }
@@ -1747,8 +1827,13 @@ function aplicarModo(avisar) {
   document.documentElement.dataset.modo = MODO; renderAll(); if (!$('#qc').hidden) renderQC(); if (!$('#lm').hidden) renderLM();
   if (avisar) toast({ projeto: 'Modo projeto: o programa calcula e dimensiona tudo.', aluno: 'Modo aluno: o programa aponta problemas, mas os cálculos são seus (preencha no Quadro de cargas).', professor: 'Modo professor: compare os cálculos do aluno na vista "Correção" do Quadro de cargas e use "Comentar" para marcar a planta.' }[MODO]);
 }
+const segModo = () => document.querySelectorAll('#modoBox [data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === MODO));
 if (ED_ALUNO) $('#modoBox').innerHTML = '<b>Versão do aluno</b>';
-else { $('#selModo').value = MODO; $('#selModo').onchange = e => { MODO = e.target.value; try { localStorage.setItem('ped-modo', MODO); } catch (err) {} aplicarModo(true); }; }
+else {
+  $('#selModo').value = MODO; segModo();
+  $('#selModo').onchange = e => { MODO = e.target.value; segModo(); try { localStorage.setItem('ped-modo', MODO); } catch (err) {} aplicarModo(true); };
+  document.querySelectorAll('#modoBox [data-modo]').forEach(b => b.onclick = e => { e.preventDefault(); if (MODO === b.dataset.modo) return; $('#selModo').value = b.dataset.modo; $('#selModo').dispatchEvent(new Event('change')); });
+}
 $('#tCom').hidden = MODO !== 'professor';
 $('#unid').onchange = e => { S.planta.unidade = e.target.value; renderSimb(); changed(); };
 $('#esc').oninput = e => { S.cfg.ajuste = +e.target.value; $('#escV').textContent = Math.round(S.cfg.ajuste * 100) + '%'; renderSimb(); autosave(); };
