@@ -297,7 +297,7 @@ table.qt{border-collapse:collapse;font-size:13px;width:100%;min-width:1180px}
 .fase .bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.fase .bar i{display:block;height:100%;background:var(--g)}
 </style>
 <div id="qc" hidden><div class="qh"><h2>Quadro de cargas e dimensionamento</h2><div class="qtabs" id="qcTabs"></div><span class="sp"></span>
-<button class="hb" id="qcCsv">Baixar tabela (CSV)</button><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
+<button class="hb" id="qcCsv" title="Tabela do quadro ou da entrada de energia em planilha (CSV)">Baixar CSV</button><button class="hb" id="qcPng" title="Tabela do quadro ou da entrada de energia como imagem">Baixar imagem (PNG)</button><button class="hb" id="qcPdf" title="Tabela do quadro ou da entrada de energia em PDF (A4)">Baixar PDF</button><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
 <div id="lm" hidden><div class="qh"><h2>Lista de materiais</h2><span class="sp"></span>
 <button class="hb" id="lmXlsx">Baixar planilha (XLSX)</button><button class="hb" id="lmCsv">Baixar (CSV)</button><button class="hb pri" id="lmClose">Voltar à planta</button></div><div class="qb" id="lmBody"></div></div>
 <div id="dlgExp" class="dlg" hidden><div class="dbox"><h3 style="margin:0 0 10px">Exportar DXF</h3>
@@ -2592,17 +2592,115 @@ $('#qcBody').addEventListener('change', e => {
   else if (q === 'dr') c.dr = v === '' ? 'none' : v;
   c.auto = false; changed(); renderQC();
 });
-$('#qcCsv').onclick = async () => {
-  if (qcQD === 'entrada') { toast('Escolha a aba de um quadro para baixar a tabela de circuitos.'); return; }
-  const qd = byId(qcQD), cs = S.circuitos.filter(c => c.qd === qcQD);
-  const lin = [ [ 'Circuito', 'Descrição', 'Ligação', 'Tensão (V)', 'Fases', 'Iluminação (VA)', 'TUG (VA)', 'TUE (VA)', 'Total (VA)', 'Ib (A)', 'Método', 'FCT', 'FCA', 'L (m)', 'Seção (mm²)', 'Iz corrigida (A)', 'Disjuntor (A)', 'Curva', 'Queda de tensão (%)', 'DR' ] ];
-  const nn = v => v == null ? '' : n2(v);
-  for (const c of cs) { const d = VC(c); lin.push([ c.num, c.desc, c.lig, d.V, (c.fases || []).map(f => FASE_TXT[f]).join(''), n0(d.cg.il), n0(d.cg.tug), n0(d.cg.tue), n0(d.cg.tot), nn(d.Ib), d.met, nn(d.fct), nn(d.fca), nn(d.L), d.secao == null ? '' : br(d.secao), nn(d.Iz), d.In ?? '', d.curva, nn(d.dv), drNome(d.dr) ]); }
-  const data = '﻿' + lin.map(r => r.map(x => { const t = String(x ?? ''); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(';')).join('\r\n');
-  const filename = `quadro-de-cargas-${(qd?.nomeQd || 'QD').replace(/[^\w-]+/g, '')}.csv`;
-  try { if (DL) await DL.save({ filename, data }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ data ], { type: 'text/csv' })); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(`Tabela salva como ${filename}.`); }
-  catch (err) { toast('O download foi cancelado ou não foi permitido.', 'warn'); }
-};
+/* ================= exportação do quadro de cargas: CSV, imagem (PNG) e PDF =================
+   Fora dos marcadores de cálculo: os valores vêm de VC/VEnt/VQ (programa ou aluno, conforme o modo).
+   O cálculo da demanda (parcelas a–j) só entra fora do modo Aluno. */
+const vE = (v, f = n2) => v == null || v === '' ? '—' : f(v);
+function tabCircuitosQD(qd) {
+  const q = byId(qd), cs = S.circuitos.filter(c => c.qd === qd).sort(ordC);
+  /* [rótulo na imagem, cabeçalho do CSV, alinhamento] */
+  const cols = [ [ 'Circ.', 'Circuito', 'l' ], [ 'Descrição', 'Descrição', 'l' ], [ 'Ligação', 'Ligação' ], [ 'V', 'Tensão (V)' ], [ 'Fase(s)', 'Fases' ], [ 'Ilum. (VA)', 'Iluminação (VA)' ], [ 'TUG (VA)', 'TUG (VA)' ], [ 'TUE (VA)', 'TUE (VA)' ], [ 'Total (VA)', 'Total (VA)' ], [ 'IB (A)', 'Ib (A)' ], [ 'Método', 'Método' ], [ 'FCT', 'FCT' ], [ 'FCA', 'FCA' ], [ 'L (m)', 'L (m)' ], [ 'Seção (mm²)', 'Seção (mm²)' ], [ 'IZ′ (A)', 'Iz corrigida (A)' ], [ 'Disjuntor (A)', 'Disjuntor (A)' ], [ 'Curva', 'Curva' ], [ 'ΔV (%)', 'Queda de tensão (%)' ], [ 'DR', 'DR' ] ];
+  const t = { il: 0, tug: 0, tue: 0, tot: 0 }, rows = cs.map(c => {
+    const d = VC(c); for (const k in t) t[k] += d.cg[k] || 0;
+    return [ c.num, c.desc || infoC(c.num).tipo || '', c.lig === 'FF' ? 'F-F' : 'F-N', d.V, (c.fases || []).map(f => FASE_TXT[f]).join('') || '—', n0(d.cg.il), n0(d.cg.tug), n0(d.cg.tue), n0(d.cg.tot), vE(d.Ib), d.met || '—', vE(d.fct), vE(d.fca), vE(d.L), vE(d.secao, br), vE(d.Iz), vE(d.In, String), d.curva || '—', vE(d.dv), drNome(d.dr) + (d.drIn ? ` ${d.drIn} A` : '') ];
+  });
+  const foot = [ [ '', 'Total do quadro', '', '', '', n0(t.il), n0(t.tug), n0(t.tue), n0(t.tot), '', '', '', '', '', '', '', '', '', '', '' ] ];
+  const nome = q?.nomeQd || 'QD';
+  return { titulo: 'Quadro de cargas – ' + nome, arq: 'quadro-de-cargas-' + nome.replace(/[^\w-]+/g, ''), blocos: [ { cols, rows, foot } ] };
+}
+function tabEntrada() {
+  const E = VEnt(), blocos = [];
+  let ib = numA(alE().Ib), dem = null;
+  
+  const R = [ [ 'Sistema', (S.cfg.sistema || '380/220') + ' V' ], [ 'Carga instalada (C)', vE(E.C), 'kW' ], [ 'Demanda (D)', vE(E.D), 'kVA' ], [ 'Corrente de demanda', vE(ib), 'A' ], [ 'Categoria de atendimento', E.cat || '—' ],
+    [ 'Disjuntor geral', vE(E.InG, String), 'A' ], [ 'Ramal de entrada (fase)', vE(E.sEnt, br), 'mm²' ], [ 'Alimentador do quadro geral (fase)', vE(E.sAl, br), 'mm²' ], [ 'Comprimento do alimentador', vE(E.L), 'm' ], [ 'Queda de tensão no alimentador', vE(E.dv), '%' ], [ 'Condutor de aterramento', vE(E.sAt, br), 'mm²' ] ];
+  if (E.elet) R.push([ 'Eletroduto do ramal', E.elet ]);
+  for (const q of quadros().filter(q => q.pai != null && byId(q.pai))) { const v = VQ(q.id); R.push([ `Alimentador do ${q.nomeQd || 'QD'} – disjuntor`, vE(v.In, String), 'A' ], [ `Alimentador do ${q.nomeQd || 'QD'} – seção (fase)`, vE(v.secao, br), 'mm²' ]); }
+  blocos.push({ sub: 'Entrada de energia e alimentação', cols: [ [ 'Grandeza', 'Grandeza', 'l' ], [ 'Valor', 'Valor' ], [ 'Unidade', 'Unidade', 'l' ] ], rows: R.map(r => [ r[0], r[1], r[2] || '' ]) });
+  if (dem) blocos.push(dem);
+  return { titulo: 'Entrada de energia', arq: 'entrada-de-energia', blocos };
+}
+function tabQC() {
+  if (qcQD === 'entrada') return tabEntrada();
+  if (!S.circuitos.some(c => c.qd === qcQD)) { toast('Este quadro ainda não tem circuitos.', 'warn'); return null; }
+  return tabCircuitosQD(qcQD);
+}
+/* desenha a tabela num canvas; devolve também as posições (em px) onde a página do PDF pode ser cortada */
+function desenhaTab(T, s) {
+  const F = '12px Arial, Helvetica, sans-serif', FB = 'bold 12px Arial, Helvetica, sans-serif', PAD = 7, RH = 22, M = 24;
+  const g0 = document.createElement('canvas').getContext('2d'), mw = (t, b) => { g0.font = b ? FB : F; return g0.measureText(String(t ?? '')).width; };
+  const info = [ S.nome || 'Projeto elétrico', new Date().toLocaleDateString('pt-BR'), ehAluno() ? 'valores informados pelo aluno' : '' ].filter(Boolean).join(' · ');
+  for (const B of T.blocos) B.w = B.cols.map((c, i) => Math.ceil(Math.max(mw(c[0], 1), ...B.rows.map(r => mw(r[i])), ...(B.foot || []).map(r => mw(r[i], 1))) + 2 * PAD));
+  g0.font = 'bold 17px Arial, Helvetica, sans-serif'; const wt = g0.measureText(T.titulo.toUpperCase()).width;
+  const W = Math.ceil(Math.max(wt, mw(info), ...T.blocos.map(B => B.w.reduce((a, b) => a + b, 0))) + 2 * M);
+  const H = M + 46 + T.blocos.reduce((a, B) => a + (B.sub ? 28 : 0) + RH * (1 + B.rows.length + (B.foot || []).length) + 18, 0) + 18 + M;
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(W * s); cv.height = Math.ceil(H * s);
+  const g = cv.getContext('2d'); g.scale(s, s); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
+  const cortes = []; let y = M;
+  g.fillStyle = '#16502a'; g.font = 'bold 17px Arial, Helvetica, sans-serif'; g.fillText(T.titulo.toUpperCase(), M, y + 9);
+  g.fillStyle = '#566056'; g.font = F; g.fillText(info, M, y + 30); y += 46;
+  for (const B of T.blocos) {
+    cortes.push(y);
+    if (B.sub) { g.fillStyle = '#1a1f1a'; g.font = 'bold 13px Arial, Helvetica, sans-serif'; g.fillText(B.sub, M, y + 13); y += 28; }
+    const linha = (vals, tipo) => {
+      g.fillStyle = tipo === 'h' ? '#2f9e41' : tipo === 'f' ? '#e3eee4' : tipo === 'z' ? '#f4f7f4' : '#fff'; g.fillRect(M, y, B.w.reduce((a, b) => a + b, 0), RH);
+      let x = M; g.font = tipo === 'h' || tipo === 'f' ? FB : F; g.fillStyle = tipo === 'h' ? '#fff' : '#1a1f1a';
+      vals.forEach((v, i) => { const w = B.w[i], l = B.cols[i][2] === 'l'; g.textAlign = l ? 'left' : 'center'; g.fillText(String(v ?? ''), l ? x + PAD : x + w / 2, y + RH / 2 + 1); x += w; });
+      g.textAlign = 'left'; g.strokeStyle = '#b9c4b9'; g.lineWidth = 1; x = M; g.strokeRect(M + .5, y + .5, B.w.reduce((a, b) => a + b, 0) - 1, RH);
+      for (const w of B.w.slice(0, -1)) { x += w; g.beginPath(); g.moveTo(x + .5, y); g.lineTo(x + .5, y + RH); g.stroke(); }
+      y += RH; cortes.push(y);
+    };
+    linha(B.cols.map(c => c[0]), 'h'); cortes.pop();
+    B.rows.forEach((r, i) => linha(r, i % 2 ? 'z' : '')); (B.foot || []).forEach(r => linha(r, 'f')); y += 18;
+  }
+  g.fillStyle = '#8a948a'; g.font = '10px Arial, Helvetica, sans-serif'; g.fillText('Projeto Elétrico Didático – IFB', M, y + 6); y += 18 + M;
+  cortes.push(H);
+  return { cv, W, H, cortes };
+}
+/* PDF mínimo (A4) com a tabela como imagem JPEG, em uma ou mais páginas */
+function pdfTab(T) {
+  const s = 3, { cv, W, H, cortes } = desenhaTab(T, s), land = W > H * 0.75;
+  const pw = land ? 842 : 595, ph = land ? 595 : 842, mg = 28, k = Math.min((pw - 2 * mg) / W, 0.75), cap = (ph - 2 * mg) / k;
+  const pags = []; let y0 = 0;
+  while (y0 < H - 1) {
+    let y1 = Math.max(...cortes.filter(c => c > y0 + 1 && c <= y0 + cap), 0); if (!y1) y1 = Math.min(y0 + cap, H);
+    const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.ceil((y1 - y0) * s);
+    const g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(cv, 0, -Math.round(y0 * s));
+    const b64 = atob(c2.toDataURL('image/jpeg', 0.92).split(',')[1]), jpg = new Uint8Array(b64.length); for (let i = 0; i < b64.length; i++) jpg[i] = b64.charCodeAt(i);
+    pags.push({ jpg, w: c2.width, h: c2.height, dw: W * k, dh: (y1 - y0) * k }); y0 = y1;
+  }
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, ...corpo) => { offs[id] = len; put(`${id} 0 obj\n`); corpo.forEach(put); put('\nendobj\n'); };
+  const n = pags.length, f = v => (Math.round(v * 100) / 100).toString();
+  put(new Uint8Array([ 37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10 ]));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${n} /Kids [${pags.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`);
+  pags.forEach((p, i) => {
+    const id = 3 + 3 * i, cont = `q ${f(p.dw)} 0 0 ${f(p.dh)} ${mg} ${f(ph - mg - p.dh)} cm /Im0 Do Q`;
+    obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`);
+    obj(id + 1, `<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`);
+    obj(id + 2, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`, p.jpg, '\nendstream');
+  });
+  const nObj = 3 + 3 * n, xref = len;
+  put(`xref\n0 ${nObj}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${nObj} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function baixarQC(fmt) {
+  const T = tabQC(); if (!T) return;
+  let blob;
+  if (fmt === 'csv') {
+    const lin = []; for (const B of T.blocos) { if (T.blocos.length > 1 && B.sub) lin.push([ B.sub ]); lin.push(B.cols.map(c => c[1]), ...B.rows, ...(B.foot || [])); if (T.blocos.length > 1) lin.push([]); }
+    blob = new Blob([ '﻿' + lin.map(r => r.map(x => { const t = String(x ?? '').replace(/^—$/, ''); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(';')).join('\r\n') ], { type: 'text/csv' });
+  } else if (fmt === 'png') { const { cv } = desenhaTab(T, 2); blob = await new Promise(r => cv.toBlob(r, 'image/png')); }
+  else blob = pdfTab(T);
+  salvarArq(`${T.arq}.${fmt}`, blob, `Tabela salva como ${T.arq}.${fmt}.`);
+}
+$('#qcCsv').onclick = () => baixarQC('csv');
+$('#qcPng').onclick = () => baixarQC('png');
+$('#qcPdf').onclick = () => baixarQC('pdf');
+window.__teste.tabQC = tabQC; window.__teste.pdfTab = pdfTab;
 /* ================= lista de materiais (quantitativo) =================
    Disponível em todos os modos: seções, disjuntores, DR e diâmetros vêm de VC/VQ/VEnt (programa ou aluno, conforme o modo).
    Premissas: comprimento pelo traçado dos eletrodutos; descida/subida (cfg.desc) em cada extremidade ligada a ponto fora do teto
@@ -2736,8 +2834,8 @@ function linhasLM() {
   const { itens } = materiais(); let n = 0;
   return [ [ 'Item', 'Grupo', 'Descrição', 'Unidade', 'Quantidade', 'Onde' ], ...itens.map(it => [ ++n, it.g, it.desc, it.un, it.q, it.obs ]) ];
 }
-async function salvarArq(filename, blob) {
-  try { if (DL) await DL.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(`Lista de materiais salva como ${filename}.`); }
+async function salvarArq(filename, blob, msg) {
+  try { if (DL) await DL.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(msg || `Lista de materiais salva como ${filename}.`); }
   catch (err) { toast('O download foi cancelado ou não foi permitido.', 'warn'); }
 }
 $('#lmCsv').onclick = () => {
