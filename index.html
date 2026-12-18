@@ -911,7 +911,7 @@ function cartaoC(c, qd) {
 const ED_ALUNO = true;
 /* serviço de envio para avaliação (Google Apps Script; implantação em avaliacao/LEIAME.md).
    url: endereço /exec da implantação; clientId: ID do cliente OAuth do login Google (só a versão do aluno usa). */
-const AVAL = { url: '', clientId: '' };
+const AVAL = { url: 'https://script.google.com/macros/s/AKfycbxV_susc-1Io1zej84K7RcMo5g8IBQ8hFijK5kmfejU5bh36b1Th2veFmZz1ZXNsciQTA/exec', clientId: '782651017515-04dfp5a9rgc9d27f4p0kam1vuv617r8q.apps.googleusercontent.com' };
 let MODO = ED_ALUNO ? 'aluno' : (() => { try { return localStorage.getItem('ped-modo') || 'projeto'; } catch (e) { return 'projeto'; } })();
 const ehAluno = () => MODO === 'aluno';
 const numA = v => v === '' || v == null || isNaN(+v) ? null : +v;
