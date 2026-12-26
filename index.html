@@ -718,6 +718,7 @@ const isLuz = p => TIPOS[p.tipo].cat === 'ilum';
 const ALT_PADRAO = { teto: 2.8, baixa: .3, media: 1.1, alta: 2.2, cmd: 1.1, luz_parede: 2.1, qd: 1.5, medidor: 1.5, entrega: 5, haste: 0 };
 const ALT_CAMPOS = [ [ 'teto', 'Pé-direito (luz no teto)' ], [ 'cmd', 'Interruptores' ], [ 'baixa', 'Tomada baixa' ], [ 'media', 'Tomada média' ], [ 'alta', 'Tomada alta' ], [ 'luz_parede', 'Arandela' ], [ 'qd', 'Quadro' ], [ 'medidor', 'Caixa de medição' ], [ 'entrega', 'Ponto de entrega' ] ];
 const altCfg = k => S.cfg.alt?.[k] ?? ALT_PADRAO[k];
+function setAltPadrao(k, v) { S.cfg.alt = { ...S.cfg.alt }; if (v === '' || !(+v >= 0)) delete S.cfg.alt[k]; else S.cfg.alt[k] = +v; }
 const temClasseAlt = p => TIPOS[p.tipo].cat === 'tug' || TIPOS[p.tipo].cat.startsWith('tue');
 const altDefault = p => altCfg(temClasseAlt(p) ? p.altura || 'baixa' : TIPOS[p.tipo].cat === 'cmd' ? 'cmd' : ALT_PADRAO[p.tipo] != null ? p.tipo : 'teto');
 const altP = p => p.h ?? altDefault(p);
@@ -777,6 +778,21 @@ function separarVert(p) {
 const conflitoV = p => grupoV(p).filter(q => q.id !== p.id && Math.abs(altP(q) - altP(p)) < .1 - 1e-9);
 /* comprimento real (m) do trecho entre dois vértices na mesma vertical; null se não for o caso */
 function trechoV(q1, q2) { const a = q1?.id != null ? byId(q1.id) : null, b = q2?.id != null ? byId(q2.id) : null; return mesmaV(a, b) ? Math.abs(altP(a) - altP(b)) : null; }
+/* descida ou subida (m) na extremidade de um eletroduto, com um único pé-direito para todo o projeto:
+   de teto, do pé-direito até o ponto; de piso, do piso até o ponto. Entrega e haste ficam fora (altura externa à edificação) */
+const NO_TETO = new Set([ 'luz_teto', 'luz_tub' ]), SEM_DESCIDA = new Set([ 'entrega', 'haste' ]);
+const altCaixa = p => NO_TETO.has(p.tipo) ? altCfg('teto') : altP(p);
+function descidaP(q, tipo) {
+  const p = q?.id != null ? byId(q.id) : null; if (!p || SEM_DESCIDA.has(p.tipo)) return 0;
+  return tipo === 'piso' ? altCaixa(p) : Math.max(0, altCfg('teto') - altCaixa(p));
+}
+/* trechos verticais (m) de um eletroduto: [ no início, no fim ]; pela parede, a diferença de altura entre os dois pontos */
+function verticaisE(e) {
+  const a = e.pts[0], b = e.pts[e.pts.length - 1]; if (e.pts.length < 2 || (e.pts.length === 2 && trechoV(a, b) != null)) return [ 0, 0 ];
+  if (e.tipo !== 'parede') return [ descidaP(a, e.tipo), descidaP(b, e.tipo) ];
+  const p = a.id != null ? byId(a.id) : null, q = b.id != null ? byId(b.id) : null;
+  return p && q && !SEM_DESCIDA.has(p.tipo) && !SEM_DESCIDA.has(q.tipo) ? [ Math.abs(altCaixa(p) - altCaixa(q)), 0 ] : [ 0, 0 ];
+}
 /* vista frontal da parede com os pontos da mesma vertical */
 function vistaParede(p) {
   const g = grupoV(p).sort((a, b) => altP(b) - altP(a)), topo = Math.max(altCfg('teto'), ...g.map(altP)), Y = h => 132 - 120 * h / topo, X = 34;
@@ -935,7 +951,7 @@ const KEY = 'projetoEletricoDidatico.v1';
 const ASSOC = '__assoc', ELETRO = '__eletro', COMENT = '__coment';
 let selCom = null;
 let S = novoEstado();
-function novoEstado() { return { versao: 2, nome: 'Meu projeto', planta: { nome: '', tipo: '', dados: '', unidade: 'm' }, cfg: { plot: 100, ajuste: 1, preto: false, ocultas: [], sistema: '380/220', nf: 3, temp: 30, desc: 1.5 }, pontos: [], circuitos: [], eletrodutos: [], prox: 1, proxE: 1, ultimo: {}, ultimoE: { tipo: 'teto', diam: 20, forma: 'curva' } }; }
+function novoEstado() { return { versao: 2, nome: 'Meu projeto', planta: { nome: '', tipo: '', dados: '', unidade: 'm' }, cfg: { plot: 100, ajuste: 1, preto: false, ocultas: [], sistema: '380/220', nf: 3, temp: 30 }, pontos: [], circuitos: [], eletrodutos: [], prox: 1, proxE: 1, ultimo: {}, ultimoE: { tipo: 'teto', diam: 20, forma: 'curva' } }; }
 let selSet = new Set(), sel = null, tool = null, multi = false, assocIds = [], view = { s: 40, tx: 0, ty: 0 };
 let undo = [], redo = [], dirtyFile = false, lastFileSave = Date.now(), lastRemind = Date.now();
 const byId = id => S.pontos.find(q => q.id === id);
@@ -1997,7 +2013,7 @@ $('#props').addEventListener('input', e => {
 $('#props').addEventListener('toggle', e => { if (e.target.classList?.contains('alts')) altAberto = e.target.open; }, true);
 $('#props').addEventListener('change', e => {
   const ka = e.target.dataset.alt;
-  if (ka) { const v = e.target.value; S.cfg.alt = { ...S.cfg.alt }; if (v === '' || !(+v >= 0)) delete S.cfg.alt[ka]; else S.cfg.alt[ka] = +v; renderSimb(); renderProps(); changed(); return; }
+  if (ka) { setAltPadrao(ka, e.target.value); renderSimb(); renderProps(); changed(); return; }
   const ef = e.target.dataset.ef;
   if (ef && selE) {
     const el = eById(selE), v = e.target.value;
@@ -2697,7 +2713,7 @@ function renderQC() {
     <label>Sistema<select data-g="sistema"><option${S.cfg.sistema === '380/220' ? ' selected' : ''}>380/220</option><option${S.cfg.sistema === '220/127' ? ' selected' : ''}>220/127</option></select></label>
     <label>Fases disponíveis<select data-g="nf"><option value="3"${nf === 3 ? ' selected' : ''}>Trifásico (R, S, T)</option><option value="2"${nf === 2 ? ' selected' : ''}>Bifásico (R, S)</option></select></label>
     <label>Temperatura ambiente (°C)<select data-g="temp">${TEMPS.map(t => `<option${+S.cfg.temp === +t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    ${ehAluno() ? '' : `<label>Descida/subida por ponto (m)<input data-g="desc" type="number" step=".1" min="0" value="${esc(S.cfg.desc)}"></label>
+    ${ehAluno() ? '' : `<label>Pé-direito (m)<input data-g="teto" type="number" step=".05" min="0" value="${altCfg('teto').toFixed(2)}"></label>
     <button class="pb go" data-q="equil" style="flex:none;min-height:36px">Equilibrar fases</button>`}</div>`;
   if (!cs.length) h += `<div class="help">Este quadro ainda não tem circuitos.${sem.length ? ` Há ${sem.length} circuito(s) sem quadro: associe-os clicando no quadro na planta.` : ''}</div>`;
   else if (ehAluno()) h += tabelaAluno(cs);
@@ -2743,6 +2759,7 @@ $('#qcBody').addEventListener('change', e => {
   if (ae) { snap(); alE()[ae] = v; changed(); renderQC(); return; }
   if (aq) { snap(); const [ id, k ] = aq.split(':'); ((S.al ||= {}).qd ||= {})[id] ||= {}; S.al.qd[id][k] = v; changed(); renderQC(); return; }
   if (ak) { const c = circ(e.target.dataset.n); if (!c) return; snap(); (c.al ||= {})[ak] = v; c.auto = false; changed(); renderQC(); return; }
+  if (g === 'teto') { setAltPadrao(g, v); changed(); renderQC(); return; }
   if (g) { S.cfg[g] = g === 'sistema' ? v : +v; if (g === 'nf') for (const c of S.circuitos) c.fases = (c.fases || []).filter(f => [ 'A', 'B', 'C' ].slice(0, +v).includes(f)); changed(); renderQC(); return; }
   const c = circ(e.target.dataset.n); if (!c || !q) return;
   snap();
@@ -2767,9 +2784,8 @@ $('#qcCsv').onclick = async () => {
 };
 /* ================= lista de materiais (quantitativo) =================
    Disponível em todos os modos: seções, disjuntores, DR e diâmetros vêm de VC/VQ/VEnt (programa ou aluno, conforme o modo).
-   Premissas: comprimento pelo traçado dos eletrodutos; descida/subida (cfg.desc) em cada extremidade ligada a ponto fora do teto
-   quando o eletroduto é de teto ou piso; acréscimo de perdas e sobras (cfg.perda, 10%); arredondamento para cima, ao metro. */
-const PT_TETO = new Set([ 'luz_teto', 'luz_tub', 'entrega', 'haste' ]);
+   Premissas: comprimento pelo traçado dos eletrodutos; descidas e subidas pelas alturas dos pontos e pelo pé-direito (verticaisE)
+   acréscimo de perdas e sobras (cfg.perda, 10%); arredondamento para cima, ao metro. */
 const GRUPOS_LM = [ 'Pontos e dispositivos', 'Caixas', 'Condutores', 'Eletrodutos', 'Proteção e quadros', 'Entrada de energia' ];
 const perdaLM = () => S.cfg.perda ?? 10;
 function compE(e) {
@@ -2778,17 +2794,11 @@ function compE(e) {
   let l = 0; for (let i = 1; i < A.length; i++) l += Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1]);
   return l / kUni();
 }
-/* número de descidas/subidas de um eletroduto: extremidades em pontos fora do teto */
-function descidasE(e) {
-  if (e.tipo === 'parede' || !e.pts.length || (e.pts.length === 2 && trechoV(...e.pts) != null)) return 0;
-  return [ e.pts[0], e.pts[e.pts.length - 1] ].filter(q => { const p = q.id != null ? byId(q.id) : null; return p && !PT_TETO.has(p.tipo); }).length;
-}
 const polosTxt = n => n ? `${n}P` : '?P';
 function materiais() {
   syncCircuitos();
   const L = new Map(), avisos = new Set();
   const add = (g, desc, un, q, obs) => { const k = g + '|' + desc; const it = L.get(k) || L.set(k, { g, desc, un, q: 0, obs: new Set() }).get(k); it.q += q; if (obs) it.obs.add(obs); };
-  const desc = +S.cfg.desc || 0;
   /* pontos e caixas */
   for (const p of S.pontos) {
     const t = TIPOS[p.tipo]; if (!t) continue;
@@ -2827,15 +2837,15 @@ function materiais() {
   const rig = S.cfg.eletro === 'rigido';
   const nomeE = (tipo, D) => rig ? `Eletroduto de PVC rígido roscável DN ${D} mm (barras de 3 m)` : tipo === 'parede' ? `Eletroduto de PVC corrugado leve (amarelo) DN ${D} mm` : `Eletroduto de PVC corrugado reforçado (laranja) DN ${D} mm`;
   for (const e of S.eletrodutos) {
-    const l = compE(e), nd = descidasE(e), D = +e.diam || 20;
+    const l = compE(e), [ v0, v1 ] = verticaisE(e), lv = v0 + v1, D = +e.diam || 20;
     add('Eletrodutos', nomeE(e.tipo || 'teto', D), 'm', l, e.tipo === 'piso' ? 'piso' : e.tipo === 'parede' ? 'parede' : 'teto/laje');
-    if (nd) add('Eletrodutos', nomeE('parede', D), 'm', nd * desc, 'descidas em parede');
+    if (lv) add('Eletrodutos', nomeE('parede', D), 'm', lv, 'descidas em parede');
     for (const x of e.cond) {
       const s = sec(x), ss = s == null ? 'seção não informada' : br(s) + ' mm²';
       if (s == null) avisos.add('seção do ' + (ALIM(x.c) ? (x.c === 'AT' ? 'condutor de aterramento' : nomeAlimLM(x.c)) : 'circuito ' + x.c));
       const nome = x.c === 'AT' ? `Condutor de aterramento de cobre, ${ss}`
         : `Cabo de cobre flexível isolado 450/750 V, ${ss} – ${{ F: 'fase', N: 'neutro (azul-claro)', R: 'retorno', T: 'proteção PE (verde-amarelo)' }[x.f] || x.f}`;
-      add('Condutores', nome, 'm', l + nd * desc, ALIM(x.c) ? nomeAlimLM(x.c) : 'circ. ' + x.c);
+      add('Condutores', nome, 'm', l + lv, ALIM(x.c) ? nomeAlimLM(x.c) : 'circ. ' + x.c);
     }
   }
   /* proteção e quadros */
@@ -2875,7 +2885,7 @@ function nomeAlimLM(c) { return c === 'ENT' ? 'ramal de entrada' : c === 'AT' ? 
 function renderLM() {
   const { itens, avisos } = materiais();
   let h = `<div class="qcfg"><label>Acréscimo para perdas e sobras (%)<input data-lm="perda" type="number" min="0" max="50" step="1" value="${esc(perdaLM())}"></label>`
-    + (ehAluno() ? `<span>Descida/subida por ponto: ${br(+S.cfg.desc || 0)} m</span>` : `<label>Descida/subida por ponto (m)<input data-lm="desc" type="number" step=".1" min="0" value="${esc(S.cfg.desc)}"></label>`) + `</div>`;
+    + `<label>Pé-direito (m)<input data-lm="teto" type="number" step=".05" min="0" value="${altCfg('teto').toFixed(2)}"></label>` + `</div>`;
   if (!itens.length) h += '<div class="help">Ainda não há pontos nem eletrodutos no projeto.</div>';
   else {
     let g0 = null, n = 0;
@@ -2892,6 +2902,7 @@ $('#bLM').onclick = abrirLM;
 $('#lmClose').onclick = () => { $('#lm').hidden = true; renderAll(); };
 $('#lmBody').addEventListener('change', e => {
   const k = e.target.dataset.lm; if (!k) return; const v = +e.target.value;
+  if (k === 'teto') { setAltPadrao(k, e.target.value); changed(); renderLM(); return; }
   if (!(v >= 0)) return; snap(); S.cfg[k] = v; changed(); renderLM();
 });
 const nomeArqLM = ext => ((S.nome || 'projeto').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'projeto') + '-lista-de-materiais.' + ext;
