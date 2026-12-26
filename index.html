@@ -88,6 +88,7 @@ header{grid-area:top;color:var(--ink);z-index:3}
     <div class="rg"><div class="bs">
       <button class="rb acc" id="bQC" title="Quadro de cargas e dimensionamento dos circuitos"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M9 9v11M15 9v11M3 14.5h18"/></svg>Quadro de<br>cargas</button>
       <button class="rb" id="bLM" title="Quantitativo de materiais do projeto, com exportação em planilha"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5l1 1 2-2M4 11l1 1 2-2M4 17l1 1 2-2"/></svg>Lista de<br>materiais</button>
+      <button class="rb acc" id="b3D" aria-pressed="false" title="Ver em 3D os pontos, os quadros e os eletrodutos nas alturas reais"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Vista<br>3D</button>
       <button class="rb" id="tCom" title="Comentar: clique para marcar um ponto ou arraste para destacar uma área" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4z"/></svg>Comentar</button>
       </div><div class="cap">Projeto</div></div>
     <div class="rg"><div class="bs">
@@ -131,6 +132,20 @@ header{grid-area:top;color:var(--ink);z-index:3}
 #svg.ins{cursor:crosshair}#svg.pan{cursor:grabbing}#svg.assoc{cursor:pointer}
 #planta{stroke:#8c958c;fill:none}
 #cv{background-color:var(--paper);background-image:radial-gradient(#dde3de 1px,transparent 1px);background-size:18px 18px}
+#v3gl,#v3rot,#v3bar{display:none}
+.em3d #svg{visibility:hidden}
+.em3d #v3gl,.em3d #v3rot{display:block;position:absolute;inset:0;width:100%;height:100%}
+#v3gl{touch-action:none;cursor:grab}#v3gl:active{cursor:grabbing}#v3gl:focus-visible{outline-offset:-3px}
+#v3rot{pointer-events:none}
+.em3d #toast{top:104px}
+.em3d #v3bar{display:flex;flex-direction:column;gap:6px;position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);align-items:flex-start}
+.v3l{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:#fffffff2;border:1px solid #d5dbd6;border-radius:8px;padding:5px 8px;font-size:12px;color:#2a3a2e;max-width:100%}
+.v3l button,.v3l select{background:#fff;color:#2a3a2e;border:1px solid #d5dbd6;border-radius:6px;min-height:30px;padding:2px 9px;font-size:12px}
+.v3l button:hover{background:#eef6ef}.v3l select{max-width:230px}
+.v3l .v3x{background:#1d6b2a;border-color:#1d6b2a;color:#fff;font-weight:700}.v3l .v3x:hover{background:#16502a}
+.v3l label{display:flex;align-items:center;gap:4px;min-height:24px;cursor:pointer}.v3l input{accent-color:#2f9e41;margin:0}
+.v3l span{display:flex;align-items:center;gap:5px}.v3l b{width:16px;height:5px;border-radius:3px}.v3l i{width:1px;height:16px;background:#d5dbd6}
+@media(max-width:900px){.v3l{flex-wrap:nowrap;overflow-x:auto}.v3l>*{flex:none}.v3l .v3x{order:-1}}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;background:#fff;border:1px solid #d5dbd6;border-radius:8px;box-shadow:0 2px 8px #0000001a;overflow:hidden}
 .zoom button{width:36px;height:36px;display:grid;place-items:center;color:#2a3a2e;background:#fff;border:0;border-bottom:1px solid #d5dbd6}
 .zoom button:last-child{border-bottom:0}.zoom button:hover{background:#eef6ef}
@@ -158,6 +173,7 @@ header{grid-area:top;color:var(--ink);z-index:3}
 </style>
 <main id="cv">
   <svg id="svg" xmlns="http://www.w3.org/2000/svg"><defs id="defs"></defs><g id="world"><g id="planta"></g><g id="eletro"></g><g id="simb"></g><g id="coment"></g><g id="ghost" opacity=".55" pointer-events="none"></g></g></svg>
+  <canvas id="v3gl" tabindex="0" aria-label="Vista 3D do projeto. Setas giram, Shift com setas desloca, mais e menos aproximam e afastam."></canvas><canvas id="v3rot" aria-hidden="true"></canvas><div id="v3bar" role="toolbar" aria-label="Vista 3D"></div>
   <div class="zoom ico" role="toolbar" aria-label="Visualização">
     <button id="tZi" title="Aproximar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg></button>
     <button id="tZo" title="Afastar"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/></svg></button>
@@ -185,6 +201,8 @@ header{grid-area:top;color:var(--ink);z-index:3}
 #props h3 .pic{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--g) 12%,transparent)}
 #props h3 .pic svg{width:20px;height:20px}
 .sec{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin:12px 0 8px}
+.vpar{display:block;width:100%;color:var(--ink);margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.alts{border-top:1px solid var(--line);padding:10px 0;margin-top:12px}.alts summary{cursor:pointer;font-weight:700;font-size:13px;margin-bottom:8px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
 .ccard{border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--g) 5%,var(--panel));padding:10px 10px 8px;margin:14px 0 10px}
 .ccard .t{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
@@ -301,7 +319,7 @@ table.qt{border-collapse:collapse;font-size:13px;width:100%;min-width:1180px}
 .fase .bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.fase .bar i{display:block;height:100%;background:var(--g)}
 </style>
 <div id="qc" hidden><div class="qh"><h2>Quadro de cargas e dimensionamento</h2><div class="qtabs" id="qcTabs"></div><span class="sp"></span>
-<button class="hb" id="qcCsv">Baixar tabela (CSV)</button><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
+<button class="hb" id="qcCsv" title="Tabela do quadro ou da entrada de energia em planilha (CSV)">Baixar CSV</button><button class="hb" id="qcPng" title="Tabela do quadro ou da entrada de energia como imagem">Baixar imagem (PNG)</button><button class="hb" id="qcPdf" title="Tabela do quadro ou da entrada de energia em PDF (A4)">Baixar PDF</button><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
 <div id="lm" hidden><div class="qh"><h2>Lista de materiais</h2><span class="sp"></span>
 <button class="hb" id="lmXlsx">Baixar planilha (XLSX)</button><button class="hb" id="lmCsv">Baixar (CSV)</button><button class="hb pri" id="lmClose">Voltar à planta</button></div><div class="qb" id="lmBody"></div></div>
 <div id="dlgExp" class="dlg" hidden><div class="dbox"><h3 style="margin:0 0 10px">Exportar DXF</h3>
@@ -706,11 +724,105 @@ const TIPOS = {
   haste: { nome: 'Haste de aterramento (caixa de inspeção)', cat: 'ent', def: {}, gira: 0 },
 };
 const ENT_TXT = { entrega: 'Ponto de entrega', medidor: 'Medição', haste: 'Aterramento' };
-const ALT = { baixa: 'Baixa (0,30 m)', media: 'Média (1,10 m)', alta: 'Alta (2,20 m)' };
+const ALT = { baixa: 'Baixa', media: 'Média', alta: 'Alta' };
 const isCmd = p => TIPOS[p.tipo].cat === 'cmd' || TIPOS[p.tipo].cmd;
 const isCarga = p => { const c = TIPOS[p.tipo].cat; return c !== 'cmd' && c !== 'qd' && c !== 'ent'; };
 const isEnt = p => TIPOS[p.tipo].cat === 'ent';
 const isLuz = p => TIPOS[p.tipo].cat === 'ilum';
+/* ---- altura dos pontos (m, do piso ao centro da caixa) ----
+   p.h só existe quando a altura foi alterada à mão; sem ela vale o padrão do tipo, editável no projeto (cfg.alt) */
+const ALT_PADRAO = { teto: 2.8, baixa: .3, media: 1.1, alta: 2.2, cmd: 1.1, luz_parede: 2.1, qd: 1.5, medidor: 1.5, entrega: 5, haste: 0 };
+const ALT_CAMPOS = [ [ 'teto', 'Pé-direito (luz no teto)' ], [ 'cmd', 'Interruptores' ], [ 'baixa', 'Tomada baixa' ], [ 'media', 'Tomada média' ], [ 'alta', 'Tomada alta' ], [ 'luz_parede', 'Arandela' ], [ 'qd', 'Quadro' ], [ 'medidor', 'Caixa de medição' ], [ 'entrega', 'Ponto de entrega' ] ];
+const altCfg = k => S.cfg.alt?.[k] ?? ALT_PADRAO[k];
+function setAltPadrao(k, v) { S.cfg.alt = { ...S.cfg.alt }; if (v === '' || !(+v >= 0)) delete S.cfg.alt[k]; else S.cfg.alt[k] = +v; }
+const temClasseAlt = p => TIPOS[p.tipo].cat === 'tug' || TIPOS[p.tipo].cat.startsWith('tue');
+const altDefault = p => altCfg(temClasseAlt(p) ? p.altura || 'baixa' : TIPOS[p.tipo].cat === 'cmd' ? 'cmd' : ALT_PADRAO[p.tipo] != null ? p.tipo : 'teto');
+const altP = p => p.h ?? altDefault(p);
+const mAlt = v => (+v).toFixed(2).replace('.', ',');
+const sufAlt = p => p.h == null ? '' : `h=${mAlt(p.h)}`;
+function setAltura(p, v) {
+  if (v === '' || v == null || !isFinite(+v)) { delete p.h; return; }
+  v = Math.max(0, +v);
+  /* nas tomadas, a simbologia (baixa, média, alta) acompanha a altura digitada */
+  if (temClasseAlt(p)) p.altura = Object.keys(ALT).reduce((a, k) => Math.abs(altCfg(k) - v) < Math.abs(altCfg(a) - v) ? k : a);
+  if (Math.abs(v - altDefault(p)) < 1e-6) delete p.h; else p.h = v;
+}
+/* ---- pontos na mesma vertical da parede ----
+   p.vert = id do ponto-base. Em planta os símbolos ficam em sequência, da parede para dentro do ambiente;
+   a posição real de todos é a do ponto-base, e x, y dos demais são derivados dele a cada desenho */
+const D_VERT = .68;
+const naParede = p => !!TIPOS[p.tipo].gira && p.tipo !== 'luz_tub';
+const raizV = p => (p.vert != null && byId(p.vert)) || p;
+const filhosV = b => S.pontos.filter(p => p.vert === b.id).sort((a, c) => altP(a) - altP(c) || a.id - c.id);
+const grupoV = p => { const b = raizV(p); return [ b, ...filhosV(b) ]; };
+const mesmaV = (a, b) => !!a && !!b && a.id !== b.id && raizV(a).id === raizV(b).id;
+let emVert = new Set();
+function posV(b, i) { const a = (b.rot || 0) / DEG, d = D_VERT * i * U(); return { x: b.x - Math.sin(a) * d, y: b.y + Math.cos(a) * d, rot: b.rot || 0 }; }
+function alinhaVert() {
+  emVert = new Set();
+  const bases = new Set();
+  for (const p of S.pontos) if (p.vert != null) { const b = byId(p.vert); if (!b || b.vert != null || b.id === p.id) delete p.vert; else bases.add(b); }
+  for (const b of bases) { emVert.add(b.id); filhosV(b).forEach((p, i) => { Object.assign(p, posV(b, i + 1)); emVert.add(p.id); }); }
+}
+/* ao inserir sobre um ponto de parede, o novo ponto entra na mesma vertical */
+function encaixaVert(p) {
+  if (!naParede(p)) return p;
+  let m = null, md = .5 * U();
+  for (const q of S.pontos) if (naParede(q)) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < md) { md = d; m = q; } }
+  if (m) { const b = raizV(m); Object.assign(p, posV(b, filhosV(b).length + 1), { vert: b.id }); }
+  return p;
+}
+function juntarVert(ps) {
+  const b = raizV(ps[0]), todos = new Set(ps.flatMap(grupoV));
+  for (const p of todos) if (p !== b) p.vert = b.id;
+  delete b.vert;
+}
+/* tira os pontos ids da vertical; se o ponto-base sair, o seguinte assume o lugar dele */
+function soltarVert(ids) {
+  for (const id of ids) {
+    const p = byId(id); if (!p) continue;
+    if (p.vert != null) { delete p.vert; continue; }
+    const [ n, ...resto ] = filhosV(p); if (!n) continue;
+    delete n.vert; n.x = p.x; n.y = p.y; for (const q of resto) q.vert = n.id;
+  }
+}
+function separarVert(p) {
+  const b = raizV(p), a = (b.rot || 0) / DEG, x = b.x, y = b.y;
+  soltarVert([ p.id ]); p.x = x + Math.cos(a) * 1.2 * U(); p.y = y + Math.sin(a) * 1.2 * U();
+}
+/* caixas 4" × 2" têm cerca de 10 cm de altura: centros mais próximos que isso se sobrepõem */
+const conflitoV = p => grupoV(p).filter(q => q.id !== p.id && Math.abs(altP(q) - altP(p)) < .1 - 1e-9);
+/* comprimento real (m) do trecho entre dois vértices na mesma vertical; null se não for o caso */
+function trechoV(q1, q2) { const a = q1?.id != null ? byId(q1.id) : null, b = q2?.id != null ? byId(q2.id) : null; return mesmaV(a, b) ? Math.abs(altP(a) - altP(b)) : null; }
+/* descida ou subida (m) na extremidade de um eletroduto, com um único pé-direito para todo o projeto:
+   de teto, do pé-direito até o ponto; de piso, do piso até o ponto. Entrega e haste ficam fora (altura externa à edificação) */
+const NO_TETO = new Set([ 'luz_teto', 'luz_tub' ]), SEM_DESCIDA = new Set([ 'entrega', 'haste' ]);
+const altCaixa = p => NO_TETO.has(p.tipo) ? altCfg('teto') : altP(p);
+function descidaP(q, tipo) {
+  const p = q?.id != null ? byId(q.id) : null; if (!p || SEM_DESCIDA.has(p.tipo)) return 0;
+  return tipo === 'piso' ? altCaixa(p) : Math.max(0, altCfg('teto') - altCaixa(p));
+}
+/* trechos verticais (m) de um eletroduto: [ no início, no fim ]; pela parede, a diferença de altura entre os dois pontos */
+function verticaisE(e) {
+  const a = e.pts[0], b = e.pts[e.pts.length - 1]; if (e.pts.length < 2 || (e.pts.length === 2 && trechoV(a, b) != null)) return [ 0, 0 ];
+  if (e.tipo !== 'parede') return [ descidaP(a, e.tipo), descidaP(b, e.tipo) ];
+  const p = a.id != null ? byId(a.id) : null, q = b.id != null ? byId(b.id) : null;
+  return p && q && !SEM_DESCIDA.has(p.tipo) && !SEM_DESCIDA.has(q.tipo) ? [ Math.abs(altCaixa(p) - altCaixa(q)), 0 ] : [ 0, 0 ];
+}
+/* vista frontal da parede com os pontos da mesma vertical */
+function vistaParede(p) {
+  const g = grupoV(p).sort((a, b) => altP(b) - altP(a)), topo = Math.max(altCfg('teto'), ...g.map(altP)), Y = h => 132 - 120 * h / topo, X = 34;
+  let ly = -Infinity, h = '';
+  for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (S.eletrodutos.some(e => e.pts.some(q => q.id === g[i].id) && e.pts.some(q => q.id === g[j].id))) h += `<path d="M${X} ${f4(Y(altP(g[i])))}V${f4(Y(altP(g[j])))}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="7 3 2 3"/>`;
+  for (const q of g) {
+    const y = Y(altP(q)), on = q.id === p.id; ly = Math.max(y, ly + 17);
+    h += `<g data-vsel="${q.id}" style="cursor:pointer"><rect x="0" y="${f4(ly - 8)}" width="260" height="16" fill="${on ? '#2f9e4126' : 'transparent'}"/><rect x="${X - 5}" y="${f4(y - 7)}" width="10" height="14" rx="1.5" fill="#fff" stroke="${CAT[TIPOS[q.tipo].cat].cor}" stroke-width="${on ? 2.4 : 1.5}"/><path d="M${X + 7} ${f4(y)}L58 ${f4(ly)}" stroke="currentColor" stroke-opacity=".45"/>`
+      + `<text x="62" y="${f4(ly)}" font-size="11" dominant-baseline="central" fill="currentColor"${on ? ' font-weight="700"' : ''}>${mAlt(altP(q))} m · ${esc(CURTO_V[q.tipo] || CURTO[q.tipo])} nº ${q.id}</text></g>`;
+  }
+  const H = Math.max(142, ly + 14);
+  return `<svg class="vpar" viewBox="0 0 260 ${f4(H)}" role="img" aria-label="Vista da parede com os pontos na mesma vertical"><path d="M4 12H256M4 132H256" stroke="currentColor" stroke-opacity=".6"/>${h}</svg>`;
+}
+const CURTO_V = { int1: 'Interruptor simples', int2: 'Interruptor duplo', intp: 'Interruptor paralelo', inti: 'Intermediário', tug: 'Tomada', tug_int: 'Tomada com interruptor', tue_aq: 'TUE aquecimento', tue_ref: 'TUE climatização', tue_mot: 'TUE motores', tue_out: 'TUE outros' };
 const letras = s => String(s || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
 
 /* ---- símbolos: unidades locais (1 u = 0,40 m na escala 1), parede em −y, ambiente em +y ---- */
@@ -742,16 +854,17 @@ function shape(p) {
 }
 function labelItems(p, off) {
   const t = TIPOS[p.tipo], c = p.circuito ? String(p.circuito) : '?';
-  if (p.tipo === 'luz_teto') return [ [ -.22, .22, c, .28, 0 ], [ .23, .22, p.comando || '', .3, 1 ], [ 0, -.24, `${p.potencia ?? ''}VA`, .28, 0 ] ];
+  if (p.tipo === 'luz_teto') return [ [ -.22, .22, c, .28, 0 ], [ .23, .22, p.comando || '', .3, 1 ], [ 0, -.24, `${p.potencia ?? ''}VA`, .28, 0 ], ...(p.h != null ? [ [ 0, -.68, sufAlt(p), .24, 0 ] ] : []) ];
+  const suf = p.h == null ? '' : '  ' + sufAlt(p);
   const ang = (p.rot || 0) / DEG, dir = (d, s = 0) => [ -Math.sin(ang) * d + Math.cos(ang) * s, Math.cos(ang) * d + Math.sin(ang) * s ];
-  if (t.cat === 'cmd') { const [ x, y ] = off || dir(.45); return [ [ x, y, letras(p.comandos).join(',') || '?', .32, 1 ] ]; }
-  if (t.cat === 'qd') { const [ x, y ] = off || dir(.32); return [ [ x, y, p.nomeQd || 'QD', .32, 1 ] ]; }
-  if (t.cat === 'ent') { const [ x, y ] = off || dir(.62); return [ [ x, y, ENT_TXT[p.tipo], .24, 1 ] ]; }
+  if (t.cat === 'cmd') { const [ x, y ] = off || dir(.45); return [ [ x, y, (letras(p.comandos).join(',') || '?') + suf, .32, 1 ] ]; }
+  if (t.cat === 'qd') { const [ x, y ] = off || dir(.32); return [ [ x, y, (p.nomeQd || 'QD') + suf, .32, 1 ] ]; }
+  if (t.cat === 'ent') { const [ x, y ] = off || dir(.62); return [ [ x, y, ENT_TXT[p.tipo] + suf, .24, 1 ] ]; }
   let l1, l2;
   if (t.cat === 'ilum') { l1 = `${c}  ${p.comando || '?'}`; l2 = `${p.potencia ?? ''}VA`; }
   else if (t.cat === 'tug') { l1 = `${p.potencia ?? ''}VA`; l2 = c; }
   else { l1 = `${p.sigla || ''} ${p.potencia ?? ''}W`; l2 = c; }
-  const [ x, y ] = off || dir(.7), it = [ [ x, y + .17, l1, .28, 0 ], [ x, y - .17, l2, .28, 1 ] ];
+  const [ x, y ] = off || dir(.7), it = [ [ x, y + .17, l1, .28, 0 ], [ x, y - .17, l2 + suf, .28, 1 ] ];
   if (p.tipo === 'tug_int') { const [ ix, iy ] = dir(.02, .46); it.push([ ix - Math.sin(ang) * .3, iy + Math.cos(ang) * .3, letras(p.comandos).join(',') || '?', .28, 1 ]); }
   return it;
 }
@@ -759,12 +872,12 @@ function labels(p, off) { return labelItems(p, off).map(([ x, y, t, h, b ]) => T
 /* tamanho e posição padrão do rótulo externo de cada símbolo (unidades locais) */
 function rotuloSpec(p) {
   const t = TIPOS[p.tipo]; if (p.tipo === 'luz_teto') return null;
-  const ang = (p.rot || 0) / DEG, c = p.circuito ? String(p.circuito) : '?';
-  if (t.cat === 'cmd') { const s = letras(p.comandos).join(',') || '?'; return { d: .45, ang, w: s.length * .32 * .6 + .1, h: .4 }; }
-  if (t.cat === 'qd') { const s = p.nomeQd || 'QD'; return { d: .32, ang, w: s.length * .32 * .62 + .1, h: .4 }; }
-  if (t.cat === 'ent') { const s = ENT_TXT[p.tipo]; return { d: .62, ang, w: s.length * .24 * .58 + .1, h: .32 }; }
-  const l1 = t.cat === 'ilum' ? `${c}  ${p.comando || '?'}` : t.cat === 'tug' ? `${p.potencia ?? ''}VA` : `${p.sigla || ''} ${p.potencia ?? ''}W`;
-  return { d: .7, ang, w: Math.max(l1.length, c.length) * .28 * .58 + .12, h: .72 };
+  const ang = (p.rot || 0) / DEG, suf = p.h == null ? '' : '  ' + sufAlt(p), c = (p.circuito ? String(p.circuito) : '?') + suf;
+  if (t.cat === 'cmd') { const s = (letras(p.comandos).join(',') || '?') + suf; return { d: .45, ang, w: s.length * .32 * .6 + .1, h: .4 }; }
+  if (t.cat === 'qd') { const s = (p.nomeQd || 'QD') + suf; return { d: .32, ang, w: s.length * .32 * .62 + .1, h: .4 }; }
+  if (t.cat === 'ent') { const s = ENT_TXT[p.tipo] + suf; return { d: .62, ang, w: s.length * .24 * .58 + .1, h: .32 }; }
+  const l1 = t.cat === 'ilum' ? `${p.circuito || '?'}  ${p.comando || '?'}` : t.cat === 'tug' ? `${p.potencia ?? ''}VA` : `${p.sigla || ''} ${p.potencia ?? ''}W`;
+  return { d: .7, ang, w: Math.max(l1.length, t.cat === 'ilum' ? `${p.potencia ?? ''}VA${suf}`.length : c.length) * .28 * .58 + .12, h: .72 };
 }
 /* posiciona os rótulos (circuito, potência, letras) evitando símbolos, eletrodutos, marcações, outros rótulos e a planta */
 let rotOff = new Map(), callOff = new Map();
@@ -839,13 +952,13 @@ function layoutRotulos() {
 /* 1 u = 7,2 mm no papel: ponto de luz com Ø 7,2 mm e textos de 2 mm (0,28 u) na escala de impressão escolhida */
 const U = () => 0.0072 * (S.cfg.plot || 100) * ({ m: 1, cm: 100, mm: 1000 }[S.planta.unidade] || 1) * (S.cfg.ajuste || 1);
 function symSVG(p, mark) {
-  const t = TIPOS[p.tipo], cor = S.cfg.preto ? '#1a1f1a' : CAT[t.cat].cor, u = U();
-  const ring = mark === 'sel' ? `<circle r=".85" fill="none" stroke="#2f9e41" stroke-width="2" stroke-dasharray="5 3"${VE}/>`
-    : mark === 'assoc' ? `<circle r=".8" fill="#2f9e4126" stroke="#2f9e41" stroke-width="2"${VE}/>`
-    : mark === 'cand' ? `<circle r=".8" fill="none" stroke="#2f9e41" stroke-opacity=".45" stroke-dasharray="2 3"${VE}/>`
-    : mark === 'hi' ? `<circle r=".85" fill="#2f9e411f" stroke="#2f9e41" stroke-width="2.5"${VE}/>` : '';
+  const t = TIPOS[p.tipo], cor = S.cfg.preto ? '#1a1f1a' : CAT[t.cat].cor, u = U(), ev = emVert.has(p.id), R = r => ev ? r / 2 : r;
+  const ring = mark === 'sel' ? `<circle r="${R(.85)}" fill="none" stroke="#2f9e41" stroke-width="2" stroke-dasharray="5 3"${VE}/>`
+    : mark === 'assoc' ? `<circle r="${R(.8)}" fill="#2f9e4126" stroke="#2f9e41" stroke-width="2"${VE}/>`
+    : mark === 'cand' ? `<circle r="${R(.8)}" fill="none" stroke="#2f9e41" stroke-opacity=".45" stroke-dasharray="2 3"${VE}/>`
+    : mark === 'hi' ? `<circle r="${R(.85)}" fill="#2f9e411f" stroke="#2f9e41" stroke-width="2.5"${VE}/>` : '';
   return `<g data-id="${p.id}"${mark === 'dim' ? ' opacity=".18"' : ''} transform="translate(${f4(p.x)} ${f4(p.y)}) scale(${f4(u)})" color="${cor}" stroke="currentColor" fill="none" style="cursor:${tool === ASSOC ? 'pointer' : 'move'}">`
-    + `<circle r=".75" fill="transparent" stroke="none"/>` + ring
+    + `<circle r="${ev ? .34 : .75}" fill="transparent" stroke="none"/>` + ring
     + `<g transform="rotate(${f4(p.rot || 0)})" stroke-width="1.5">${shape(p)}</g>` + labels(p, p.id ? rotOff.get(p.id) : null) + `</g>`;
 }
 
@@ -854,7 +967,7 @@ const KEY = 'projetoEletricoDidatico.v1';
 const ASSOC = '__assoc', ELETRO = '__eletro', COMENT = '__coment';
 let selCom = null;
 let S = novoEstado();
-function novoEstado() { return { versao: 2, nome: 'Meu projeto', planta: { nome: '', tipo: '', dados: '', unidade: 'm' }, cfg: { plot: 100, ajuste: 1, preto: false, ocultas: [], sistema: '380/220', nf: 3, temp: 30, desc: 1.5 }, pontos: [], circuitos: [], eletrodutos: [], prox: 1, proxE: 1, ultimo: {}, ultimoE: { tipo: 'teto', diam: 20, forma: 'curva' } }; }
+function novoEstado() { return { versao: 2, nome: 'Meu projeto', planta: { nome: '', tipo: '', dados: '', unidade: 'm' }, cfg: { plot: 100, ajuste: 1, preto: false, ocultas: [], sistema: '380/220', nf: 3, temp: 30 }, pontos: [], circuitos: [], eletrodutos: [], prox: 1, proxE: 1, ultimo: {}, ultimoE: { tipo: 'teto', diam: 20, forma: 'curva' } }; }
 let selSet = new Set(), sel = null, tool = null, multi = false, assocIds = [], view = { s: 40, tx: 0, ty: 0 };
 let undo = [], redo = [], dirtyFile = false, lastFileSave = Date.now(), lastRemind = Date.now();
 const byId = id => S.pontos.find(q => q.id === id);
@@ -1194,6 +1307,8 @@ function fimE(chain) {
   if (drawE && drawE.pts.length >= 2) {
     snap();
     const e = { id: 'E' + (S.proxE++), pts: drawE.pts, ...S.ultimoE, cond: [], pos: .5 };
+    /* entre pontos da mesma vertical: trecho reto dentro da parede */
+    if (e.pts.length === 2 && trechoV(...e.pts) != null) Object.assign(e, { tipo: 'parede', forma: 'reta', marca: 'chamada' });
     S.eletrodutos.push(e); melhorCurva(e); changed();
     drawE = chain && e.pts[e.pts.length - 1].id != null ? { pts: [ e.pts[e.pts.length - 1] ] } : null;
   } else drawE = null;
@@ -1445,6 +1560,7 @@ function destacar(n) {
 }
 function enquadrarC(n) {
   const ps = S.pontos.filter(p => noCirc(p, n)); if (!ps.length) { toast('Este circuito ainda não tem pontos na planta.'); return; }
+  if (V3?.on) { enquadra3D(ptsCirc3D(n)); return; }
   const m = U() * 5, xs = ps.map(p => p.x), ys = ps.map(p => p.y), r = $('#svg').getBoundingClientRect();
   const x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m, y1 = Math.max(...ys) + m;
   view.s = Math.min(r.width / (x1 - x0), r.height / (y1 - y0)) * 0.9;
@@ -1460,7 +1576,7 @@ function markOf(p) {
   }
   return selSet.has(p.id) ? 'sel' : '';
 }
-function renderSimb(recalc = true) { secMemo = new Map(); if (recalc) { try { rotOff = layoutRotulos(); } catch (err) { rotOff = new Map(); console.error('layout', err); } } $('#eletro').innerHTML = S.eletrodutos.map(e => eletroSVG(e, marcaE(e))).join('') + legendaSVG(); $('#simb').innerHTML = S.pontos.map(p => symSVG(p, markOf(p))).join(''); $('#coment').innerHTML = coms().map(comSVG).join(''); }
+function renderSimb(recalc = true) { secMemo = new Map(); alinhaVert(); if (recalc) { try { rotOff = layoutRotulos(); } catch (err) { rotOff = new Map(); console.error('layout', err); } } $('#eletro').innerHTML = S.eletrodutos.map(e => eletroSVG(e, marcaE(e))).join('') + legendaSVG(); $('#simb').innerHTML = S.pontos.map(p => symSVG(p, markOf(p))).join(''); $('#coment').innerHTML = coms().map(comSVG).join(''); atualiza3D(); }
 function renderAll() { renderSimb(); renderProps(); $('#empty').hidden = !!PL; barraResumo(); }
 
 function renderPal() {
@@ -1490,10 +1606,11 @@ function renderLayers() {
   el.innerHTML = PL.layerNames.map(l => `<label><input type="checkbox" data-lay="${esc(l)}"${S.cfg.ocultas.includes(l) ? '' : ' checked'}> ${esc(l)}</label>`).join('');
   applyLayers();
 }
-function applyLayers() { if (!PL) return; for (const g of $('#planta').children) g.setAttribute('display', S.cfg.ocultas.includes(g.dataset.layer) ? 'none' : 'inline'); }
+function applyLayers() { if (!PL) return; for (const g of $('#planta').children) g.setAttribute('display', S.cfg.ocultas.includes(g.dataset.layer) ? 'none' : 'inline'); atualiza3D(); }
 
 function setTool(k) {
   tool = k; const svg = $('#svg');
+  if (k && k !== ASSOC) fechar3D(); // lançar, traçar e comentar são feitos na planta
   if (k !== ELETRO) drawE = null;
   svg.classList.toggle('ins', !!k && k !== ASSOC); svg.classList.toggle('assoc', k === ASSOC);
   $('#tSel').classList.toggle('on', !k); $('#tCom')?.classList.toggle('on', k === COMENT);
@@ -1593,10 +1710,19 @@ function verifPonto(p, fios = verifFios()) {
   if (isLuz(p)) { if (!p.comando) add('erro', 'Lâmpada sem grupo de comando.'); else if (!S.pontos.some(q => isCmd(q) && letras(q.comandos).includes(p.comando))) add('erro', `Grupo "${p.comando}" sem interruptor.`); }
   if (isCmd(p)) { const L = letras(p.comandos), cs = circuitosDoComando(p); if (!L.length) add('erro', 'Interruptor sem lâmpada associada.'); for (const x of L) if (!lampadasDe([ x ]).length) add('erro', `Grupo "${x}" sem lâmpada.`); if (cs.length > 1) add('erro', `Comanda circuitos diferentes (${cs.join(', ')}).`); }
   if (cat === 'qd') for (const c of S.circuitos.filter(c => c.qd === p.id)) { if (!c.desc) add('aviso', `Circuito ${c.num} sem descrição.`); if (!infoC(c.num).n) add('aviso', `Circuito ${c.num} sem pontos.`); }
+  for (const t of verifAlturas([ p ])) add('aviso', t.replace(/^[^:]*:\s*/, '').replace(/^./, m => m.toUpperCase()));
   const re = new RegExp(`nº ${p.id}:`);
   for (const t of fios) if (re.test(t)) add(/sem eletroduto/.test(t) ? 'aviso' : 'erro', t.replace(/^[^:]*:\s*/, '').replace(/^./, m => m.toUpperCase()));
   if (contR) for (const x of contR.itens) if (x.pts.includes(p.id) || (cat === 'qd' && contR.qd === p.id)) add(x.nivel, x.txt);
   return it.filter((x, i) => it.findIndex(y => y.txt === x.txt) === i);
+}
+function verifAlturas(ps = S.pontos) {
+  const L = [], nome = p => `${TIPOS[p.tipo].nome} nº ${p.id}`, so1 = ps.length === 1;
+  for (const p of ps) {
+    if (!isEnt(p) && altP(p) > altCfg('teto') + 1e-9) L.push(`${nome(p)}: altura de ${mAlt(altP(p))} m acima do pé-direito (${mAlt(altCfg('teto'))} m).`);
+    for (const q of conflitoV(p)) if (so1 || p.id < q.id) L.push(`${nome(p)}: praticamente na mesma altura de ${nome(q)}, na mesma vertical. Altere uma das alturas ou use a tomada conjugada com interruptor.`);
+  }
+  return L;
 }
 const nivelProb = t => /sem (grupo|lâmpada|interruptor|quadro)|falta |Nenhum quadro|comanda circuitos|sem eletroduto/i.test(t) ? 'erro' : 'aviso';
 const vlistHTML = (it, vazio) => `<ul class="vlist">${it.length ? it.map(x => `<li class="${x.nivel}"${x.pid != null ? ` data-vp="${x.pid}"` : ''}><b>${x.nivel === 'erro' ? '✕' : '!'}</b><span>${esc(x.txt)}</span></li>`).join('') : `<li class="ok"><b>✓</b><span>${vazio}</span></li>`}</ul>`;
@@ -1655,8 +1781,12 @@ function renderProps0(tab) {
       + `<div class="two">${field('Sigla', 'sigla', p.sigla, 'text', 'maxlength="4"')}${field('Potência (W)', 'potencia', p.potencia, 'number', 'min="0" step="100"')}</div>`;
   }
   if (isCarga(p)) h += classeSel(p);
-  if (cat === 'tug' || cat.startsWith('tue') || t.gira) h += sec('Instalação');
-  if (cat === 'tug' || cat.startsWith('tue')) h += `<label class="f">Altura de instalação<select data-f="altura">${Object.entries(ALT).map(([ k, v ]) => `<option value="${k}"${p.altura === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
+  h += sec('Instalação');
+  const cAlt = field('Altura (m)', 'h', altP(p).toFixed(2), 'number', 'min="0" step="0.05"');
+  h += temClasseAlt(p) ? `<div class="two"><label class="f">Posição<select data-f="altura">${Object.entries(ALT).map(([ k, v ]) => `<option value="${k}"${(p.altura || 'baixa') === k ? ' selected' : ''}>${v} (${mAlt(altCfg(k))} m)</option>`).join('')}</select></label>${cAlt}</div>` : cAlt;
+  h += p.h != null ? `<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="help" style="flex:1">Alterada à mão (padrão: ${mAlt(altDefault(p))} m)</span><button class="pb sm" data-a="hpad">Usar o padrão</button></div>` : `<div class="help" style="margin:-4px 0 12px">Altura padrão, do piso ao centro do ponto.</div>`;
+  if (emVert.has(p.id)) h += `<div class="help"><b style="color:var(--ink)">Na mesma vertical da parede</b></div>${vistaParede(p)}<div class="row" style="margin-bottom:12px"><button class="pb sm" data-a="vsep">Separar este ponto</button></div>`;
+  else if (naParede(p)) h += `<div class="help" style="margin-bottom:12px">Para pôr outro ponto nesta mesma vertical, escolha o símbolo e clique sobre este.</div>`;
   if (cat === 'ent') h += field('Ambiente', 'ambiente', p.ambiente, 'text', 'placeholder="ex.: Muro frontal"');
   if (t.gira) h += `<label class="f">Rotação (graus)</label><div class="row" style="margin:-6px 0 12px"><button class="pb" data-a="r+">⟲ 90°</button><button class="pb" data-a="r-">⟳ 90°</button><input data-f="rot" type="number" step="15" value="${esc(p.rot || 0)}" style="width:80px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 8px;font-size:16px;color:var(--ink)"></div>`;
   h += `<div class="row"><button class="pb" data-a="dup">Duplicar</button><button class="pb del" data-a="del">Excluir</button></div>`;
@@ -1674,6 +1804,9 @@ function propsMulti(ps) {
     h += field('Ambiente (aplica a todos)', 'm_ambiente', am.length === 1 ? am[0] : '', 'text', am.length > 1 ? 'placeholder="valores diferentes"' : '');
   }
   if (cmds.length) h += `<div class="row" style="margin-bottom:12px"><button class="pb go" data-a="assoc">Associar lâmpadas a ${cmds.length === 1 ? 'este interruptor' : `estes ${cmds.length} interruptores`}</button></div><div class="help" style="margin:-4px 0 12px">Use para interruptores paralelos e intermediários que comandam as mesmas lâmpadas.</div>`;
+  const hs = [ ...new Set(ps.map(p => altP(p).toFixed(2))) ];
+  h += field('Altura (m) (aplica a todos)', 'm_h', hs.length === 1 ? hs[0] : '', 'number', `min="0" step="0.05"${hs.length > 1 ? ' placeholder="valores diferentes"' : ''}`);
+  if (ps.every(naParede) && new Set(ps.map(p => raizV(p).id)).size > 1) h += `<div class="row" style="margin-bottom:12px"><button class="pb go" data-a="vjun">Alinhar na mesma vertical</button></div><div class="help" style="margin:-4px 0 12px">Para tomada e interruptor um acima do outro na parede: em planta, os símbolos ficam em sequência a partir da parede.</div>`;
   h += `<div class="row"><button class="pb del" data-a="del">Excluir selecionados</button></div>`;
   return h;
 }
@@ -1707,6 +1840,7 @@ function probsProjeto() {
   for (const i of ints) { const cs = circuitosDoComando(i); if (!letras(i.comandos).length) probs.push(`Interruptor nº ${i.id} sem lâmpada associada.`); else if (cs.length > 1) probs.push(`Interruptor nº ${i.id} comanda circuitos diferentes (${cs.join(', ')}).`); }
   for (const c of S.circuitos) { if (!c.desc) probs.push(`Circuito ${c.num} sem descrição.`); if (c.qd == null) probs.push(`Circuito ${c.num} sem quadro.`); }
   if (S.pontos.some(isCarga) && !quadros().length) probs.push('Nenhum quadro de distribuição lançado.');
+  probs.push(...verifAlturas());
   probs.push(...verifFios());
   if (!ehAluno()) probs.push(...verifOcupacao());
   return S.pontos.length ? [ ...new Set(probs) ] : [];
@@ -1718,6 +1852,7 @@ function verifComandos() {
   return vlistHTML(it, 'Nenhuma pendência encontrada.');
 }
 function pendHTML() { const L = pendenciasAluno(); return L.length ? `<h4>Cálculos a preencher</h4><ul class="help" style="padding-left:18px;margin:4px 0">${L.slice(0, 15).map(x => `<li>${esc(x)}</li>`).join('')}${L.length > 15 ? `<li>… e mais ${L.length - 15}</li>` : ''}</ul><div class="note">Preencha no Quadro de cargas; a taxa de ocupação, no painel de cada eletroduto.</div>` : ''; }
+let altAberto = false;
 function propsVazio(tab) {
   const n = S.pontos.length;
   if (tab === 'circ') return `<h3>Circuitos do projeto</h3><div class="cat">${n} ${n === 1 ? 'ponto' : 'pontos'} · ${S.circuitos.length} ${S.circuitos.length === 1 ? 'circuito' : 'circuitos'}</div>${resumo()}${ehAluno() ? '' : resumoClasses()}`;
@@ -1729,12 +1864,17 @@ function propsVazio(tab) {
   <li>Clique no quadro de distribuição para nomear os circuitos, definir a tensão ou criar circuitos antes de lançar os pontos.</li>
   <li>Para os comandos: selecione o interruptor (ou vários, com Shift ou "Seleção múltipla"), toque em <b>Associar lâmpadas</b> e clique nas lâmpadas.</li>
   <li>Com a ferramenta <b>Eletroduto</b>, clique de símbolo em símbolo para traçar a tubulação; depois selecione cada eletroduto e indique os condutores (fase, neutro, retorno e terra).</li>
+  <li>Tomada e interruptor um acima do outro: clique com o segundo símbolo sobre o primeiro e ajuste as alturas nas propriedades.</li>
   <li>Arraste para mover. Tecla R gira, Delete exclui.</li></ol></div>
+  <details class="alts"${altAberto ? ' open' : ''}><summary>Alturas padrão (m)</summary><div class="two">${ALT_CAMPOS.map(([ k, n ]) => `<label class="f">${n}<input data-alt="${k}" type="number" min="0" step="0.05" value="${altCfg(k).toFixed(2)}"></label>`).join('')}</div><div class="help">Valem para os pontos cuja altura não foi alterada à mão. Campo vazio volta ao valor inicial.</div></details>
   ${comentariosHTML()}<div class="note">Resumo por circuito na aba <b>Circuitos</b>; pendências na aba <b>Verificação</b>.</div>`;
 }
 function setField(p, f, v) {
   if (f === 'potencia' || f === 'rot') v = v === '' ? '' : +v;
   if (f === 'pai') { p.pai = v === '' ? null : +v; renderSimb(); changed(); return; }
+  if (f === 'h') { setAltura(p, v); renderSimb(); changed(); return; }
+  if (f === 'altura') delete p.h;
+  if (f === 'rot') p = raizV(p);
   if (f === 'comandos') v = v.toLowerCase();
   if (f === 'comando') v = v.trim().toLowerCase();
   if (f === 'equipSel') { const e = EQUIP[TIPOS[p.tipo].cat][+v]; p.equip = e[0]; p.sigla = e[1]; p.potencia = e[2]; p.classe = e[3]; renderProps(); }
@@ -1743,7 +1883,7 @@ function setField(p, f, v) {
   if (f === 'ambiente') S.ultimo[p.tipo] = { ...(S.ultimo[p.tipo] || {}), ambiente: v };
   renderSimb(); changed();
 }
-const pick = p => { const o = {}; for (const k of [ 'circuito', 'potencia', 'altura', 'equip', 'sigla', 'classe', 'ambiente' ]) if (p[k] !== undefined) o[k] = p[k]; return o; };
+const pick = p => { const o = {}; for (const k of [ 'circuito', 'potencia', 'altura', 'equip', 'sigla', 'classe', 'ambiente' ]) if (p[k] !== undefined && !(k === 'altura' && p.h != null)) o[k] = p[k]; return o; };
 function novoPonto(k, x, y) {
   const t = TIPOS[k], p = { id: S.prox, tipo: k, x, y, rot: 0, circuito: '', ambiente: '', ...t.def };
   if (t.cat.startsWith('tue')) { const e = EQUIP[t.cat][0]; p.equip = e[0]; p.sigla = e[1]; p.potencia = e[2]; p.classe = e[3]; }
@@ -1751,8 +1891,8 @@ function novoPonto(k, x, y) {
   if (isCmd(p) && t.cat === 'cmd') p.circuito = '';
   return p;
 }
-function delSel() { snap(); for (const e of S.eletrodutos) e.pts = e.pts.map(q => q.id != null && selSet.has(q.id) ? (([ x, y ]) => ({ x, y }))(posPt(q)) : q); S.pontos = S.pontos.filter(p => !selSet.has(p.id)); setSel([]); renderAll(); changed(); }
-function rotate(ps, d) { snap(); for (const p of ps) if (TIPOS[p.tipo].gira) p.rot = (((+p.rot || 0) + d) % 360 + 360) % 360; renderAll(); changed(); }
+function delSel() { snap(); for (const e of S.eletrodutos) e.pts = e.pts.map(q => q.id != null && selSet.has(q.id) ? (([ x, y ]) => ({ x, y }))(posPt(q)) : q); soltarVert(selSet); S.pontos = S.pontos.filter(p => !selSet.has(p.id)); setSel([]); renderAll(); changed(); }
+function rotate(ps, d) { snap(); for (const p of new Set(ps.map(raizV))) if (TIPOS[p.tipo].gira) p.rot = (((+p.rot || 0) + d) % 360 + 360) % 360; renderAll(); changed(); }
 
 /* ================= interação no desenho ================= */
 const svg = $('#svg'), ptrs = new Map();
@@ -1797,7 +1937,7 @@ svg.addEventListener('pointerdown', e => {
     if (!selSet.has(id)) setSel([ id ]); else sel = id;
     renderAll();
     const [ wx, wy ] = toWorld(e.offsetX, e.offsetY);
-    act = { k: 'drag', items: selPts().map(p => ({ p, dx: p.x - wx, dy: p.y - wy })), sx: e.offsetX, sy: e.offsetY, moved: false, before: foto() };
+    act = { k: 'drag', items: [ ...new Set(selPts().map(raizV)) ].map(p => ({ p, dx: p.x - wx, dy: p.y - wy })), sx: e.offsetX, sy: e.offsetY, moved: false, before: foto() };
   } else act = { k: 'pan', sx: e.offsetX, sy: e.offsetY, tx: view.tx, ty: view.ty, moved: false };
 });
 svg.addEventListener('pointermove', e => {
@@ -1805,7 +1945,7 @@ svg.addEventListener('pointermove', e => {
   if (PL) $('#coord').textContent = `x: ${br((wx + PL.off[0]) / k)} m   y: ${br((wy + PL.off[1]) / k)} m`;
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (tool === ELETRO && !act) ghostE(wx, wy);
-  else if (tool && tool !== ASSOC && tool !== COMENT && PL && !act) $('#ghost').innerHTML = symSVG({ ...novoPonto(tool, wx, wy), id: 0 });
+  else if (tool && tool !== ASSOC && tool !== COMENT && PL && !act) $('#ghost').innerHTML = symSVG(encaixaVert({ ...novoPonto(tool, wx, wy), id: 0 }));
   if (!act) return;
   if (act.k === 'pinch' && ptrs.size === 2) {
     const [ a, b ] = [ ...ptrs.values() ], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
@@ -1837,7 +1977,7 @@ function endPtr(e) {
   if (act.k === 'mv') { if (act.moved) { undo.push(act.before); redo = []; renderSimb(); changed(); } act = null; return; }
   if (act.k === 'drag' && act.moved) {
     undo.push(act.before); redo = [];
-    const ids = new Set(act.items.map(it => it.p.id)), lst = S.eletrodutos.filter(x => !x.kManual && x.pts.some(q => ids.has(q.id)));
+    const ids = new Set(act.items.flatMap(it => grupoV(it.p).map(p => p.id))), lst = S.eletrodutos.filter(x => !x.kManual && x.pts.some(q => ids.has(q.id)));
     if (lst.length) reorganizarCurvas(lst);
     renderSimb();
     changed();
@@ -1846,8 +1986,9 @@ function endPtr(e) {
     if (tool === ELETRO) { const [ wx, wy ] = toWorld(e.offsetX, e.offsetY); cliqueE(wx, wy); ghostE(wx, wy); }
     else if (tool && tool !== ASSOC && PL) {
       const [ wx, wy ] = toWorld(e.offsetX, e.offsetY); snap();
-      const p = novoPonto(tool, wx, wy); S.prox++; S.pontos.push(p); setSel([ p.id ]);
+      const p = encaixaVert(novoPonto(tool, wx, wy)); S.prox++; S.pontos.push(p); setSel([ p.id ]);
       renderAll(); changed();
+      if (p.vert != null) { const cf = conflitoV(p).length; toast(cf ? `Pontos na mesma vertical e na mesma altura (${mAlt(altP(p))} m): altere uma das alturas.` : `Ponto incluído na mesma vertical do ponto nº ${p.vert}, a ${mAlt(altP(p))} m do piso.`, cf ? 'warn' : '', [ 'Separar', () => { if (byId(p.id)?.vert == null) return; snap(); separarVert(byId(p.id)); renderAll(); changed(); } ]); }
     } else if (!tool && (selSet.size || selE) && !multi) { setSel([]); renderAll(); }
   }
   act = null;
@@ -1880,13 +2021,17 @@ $('#props').addEventListener('input', e => {
   if (e.target.dataset.c === 'desc') { const c = circ(e.target.dataset.n); if (c) { if (!focusSnap) snap(); focusSnap = true; c.desc = e.target.value; c.auto = false; e.target.closest('.cc').classList.toggle('falta', !c.desc); dirtyFile = true; autosave(); updSave(); } return; }
   if (!f) return;
   if (!focusSnap) snap(); focusSnap = true;
+  if (f === 'm_h') { for (const p of selPts()) setAltura(p, e.target.value); renderSimb(); changed(); return; }
   if (f === 'm_circuito' || f === 'm_ambiente') {
     const k = f.slice(2); for (const p of selPts()) if (k === 'ambiente' || isCarga(p)) p[k] = e.target.value;
     renderSimb(); changed(); return;
   }
   const p = byId(sel); if (p) setField(p, f, e.target.value);
 });
+$('#props').addEventListener('toggle', e => { if (e.target.classList?.contains('alts')) altAberto = e.target.open; }, true);
 $('#props').addEventListener('change', e => {
+  const ka = e.target.dataset.alt;
+  if (ka) { setAltPadrao(ka, e.target.value); renderSimb(); renderProps(); changed(); return; }
   const ef = e.target.dataset.ef;
   if (ef && selE) {
     const el = eById(selE), v = e.target.value;
@@ -1901,7 +2046,7 @@ $('#props').addEventListener('change', e => {
   }
   const f = e.target.dataset.f, k = e.target.dataset.c;
   if (f === 'comandos' || f === 'comando' || f === 'circuito' || f === 'm_circuito') { syncCircuitos(); renderProps(); return; }
-  if (f === 'potencia' || f === 'classe' || f === 'ambiente') { renderProps(); return; }
+  if ([ 'potencia', 'classe', 'ambiente', 'altura', 'h', 'm_h' ].includes(f)) { renderProps(); return; }
   if (!k || k === 'desc') return;
   const c = circ(e.target.dataset.n); if (!c) return;
   const v = e.target.value; c.auto = false;
@@ -1918,6 +2063,7 @@ $('#props').addEventListener('change', e => {
 });
 $('#props').addEventListener('click', e => {
   const tb = e.target.closest('[data-ptab]'); if (tb) { pTab = tb.dataset.ptab; renderProps(); $('#props').scrollTop = 0; return; }
+  const vs = e.target.closest('[data-vsel]'); if (vs) { setSel([ +vs.dataset.vsel ]); renderAll(); return; }
   const hi = e.target.closest('[data-hi]'); if (hi) { destacar(hi.dataset.hi); return; }
   if (e.target.dataset.a === 'cfit') { const n = e.target.dataset.n; if (hiC !== n) destacar(n); enquadrarC(n); return; }
   const ci = e.target.closest('[data-ci]'); if (ci) { focoCont(+ci.dataset.ci); return; }
@@ -1956,13 +2102,16 @@ $('#props').addEventListener('click', e => {
   else if (a === 'r+') rotate(ps, 90);
   else if (a === 'r-') rotate(ps, -90);
   else if (a === 'assoc') iniciarAssoc();
-  else if (a === 'dup') { snap(); const p = ps[0], q = { ...p, id: S.prox++, x: p.x + U() * 1.6, y: p.y }; if (isLuz(q)) q.comando = p.comando; S.pontos.push(q); setSel([ q.id ]); renderAll(); changed(); }
+  else if (a === 'hpad') { snap(); setAltura(ps[0], ''); renderAll(); changed(); }
+  else if (a === 'vjun') { snap(); juntarVert(ps); renderAll(); changed(); }
+  else if (a === 'vsep') { snap(); separarVert(ps[0]); renderAll(); changed(); }
+  else if (a === 'dup') { snap(); const p = ps[0], q = { ...p, id: S.prox++, x: p.x + U() * 1.6, y: p.y }; delete q.vert; if (isLuz(q)) q.comando = p.comando; S.pontos.push(q); setSel([ q.id ]); renderAll(); changed(); }
 });
 $('#tSel').onclick = () => { if (tool === ASSOC) fimAssoc(); else { if (tool === ELETRO && drawE) fimE(false); setTool(null); } };
 $('#tMulti').onclick = () => { multi = !multi; $('#tMulti').classList.toggle('on', multi); };
-$('#tFit').onclick = fit;
-$('#tZi').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.4); };
-$('#tZo').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.4); };
+$('#tFit').onclick = () => V3?.on ? enquadra3D() : fit();
+$('#tZi').onclick = () => { if (V3?.on) { zoom3D(1.3); return; } const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.4); };
+$('#tZo').onclick = () => { if (V3?.on) { zoom3D(1 / 1.3); return; } const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.4); };
 function doUndo() { if (!undo.length) return; redo.push(foto()); restaura(undo.pop()); setSel([ ...selSet ].filter(id => byId(id))); renderAll(); changed(); }
 function doRedo() { if (!redo.length) return; undo.push(foto()); restaura(redo.pop()); setSel([ ...selSet ].filter(id => byId(id))); renderAll(); changed(); }
 $('#tUndo').onclick = doUndo; $('#tRedo').onclick = doRedo;
@@ -2030,7 +2179,7 @@ $('#fDxf').onchange = async e => {
 const exemplo = async () => { if (await usarPlanta({ nome: 'planta_teste.dxf', tipo: 'dxf', dados: JSON.parse($('#dxfExemplo').textContent), unidade: 'm' })) { changed(); toast('Planta de exemplo carregada.'); } };
 $('#bEx').onclick = $('#eEx').onclick = () => { if (S.pontos.length) toast('Já há pontos lançados. Use "Novo" para começar outro projeto.', 'warn'); else exemplo(); };
 $('#bNovo').onclick = () => {
-  const go = () => { hiC = null; hint(''); S = novoEstado(); PL = null; setSel([]); undo = []; redo = []; $('#planta').innerHTML = ''; $('#defs').innerHTML = ''; dirtyFile = false; setTool(null); renderPal(); renderAll(); autosave(); updSave(); };
+  const go = () => { hiC = null; hint(''); fechar3D(); S = novoEstado(); PL = null; setSel([]); undo = []; redo = []; $('#planta').innerHTML = ''; $('#defs').innerHTML = ''; dirtyFile = false; setTool(null); renderPal(); renderAll(); autosave(); updSave(); };
   if (S.pontos.length && dirtyFile) toast('O projeto atual tem alterações não salvas em arquivo.', 'warn', [ 'Descartar e criar novo', go ]); else go();
 };
 let DL = null;
@@ -2301,7 +2450,7 @@ function gerarDXF(opt = {}) {
   }
   /* ---------- símbolos como blocos com atributos ---------- */
   const u = U(), usados = new Set();
-  const ATT = [ 'CIRCUITO', 'POTENCIA', 'COMANDO', 'CLASSE', 'AMBIENTE' ];
+  const ATT = [ 'CIRCUITO', 'POTENCIA', 'COMANDO', 'CLASSE', 'AMBIENTE', 'ALTURA' ];
   for (const p of S.pontos) {
     const bn = blocoNome(p), cat = TIPOS[p.tipo].cat, l = p.tipo === 'haste' ? 'ELE-ATERRAMENTO' : LAY_CAT[cat];
     if (!usados.has(bn)) {
@@ -2316,7 +2465,7 @@ function gerarDXF(opt = {}) {
       blocks.push([ bn, es, ATT ]);
     }
     const X = p.x + ox, Y = p.y + oy;
-    ents.push([ 'INSERT', l, null, bn, X, Y, u, p.rot || 0, [ [ 'CIRCUITO', p.circuito || '' ], [ 'POTENCIA', p.potencia ?? '' ], [ 'COMANDO', p.comando || p.comandos || '' ], [ 'CLASSE', p.classe || '' ], [ 'AMBIENTE', p.ambiente || '' ] ] ]);
+    ents.push([ 'INSERT', l, null, bn, X, Y, u, p.rot || 0, [ [ 'CIRCUITO', p.circuito || '' ], [ 'POTENCIA', p.potencia ?? '' ], [ 'COMANDO', p.comando || p.comandos || '' ], [ 'CLASSE', p.classe || '' ], [ 'AMBIENTE', p.ambiente || '' ], [ 'ALTURA', mAlt(altP(p)) ] ] ]);
     for (const [ lx, ly, t, h, b ] of labelItems(p, rotOff.get(p.id))) if (t !== '') W.text('ELE-TEXTO', X + lx * u, Y + ly * u, h * u * .75, t, 0, 1, 2, ACI_CAT[cat]);
   }
   /* ---------- eletrodutos e condutores ---------- */
@@ -2500,7 +2649,7 @@ function comentariosHTML() {
   return `<h4>Comentários do professor (${cs.length}${ab ? `, ${ab} em aberto` : ''})</h4><ul class="contl">${cs.map(c => `<li data-cfoc="${c.id}" class="${c.ok ? '' : 'erro'}" style="${c.ok ? 'color:var(--mute)' : ''}">${c.ok ? '✓' : '●'} <b>${c.id}.</b> ${esc((c.txt || '(sem texto)').slice(0, 90))}${(c.txt || '').length > 90 ? '…' : ''}</li>`).join('')}</ul>`;
 }
 function focoCom(id) {
-  const c = comById(id); if (!c) return; setSel([]); selCom = id;
+  const c = comById(id); if (!c) return; fechar3D(); setSel([]); selCom = id;
   const r = $('#svg').getBoundingClientRect(), cx = c.x + (c.w || 0) / 2, cy = c.y - (c.h || 0) / 2;
   if (c.w > 0) view.s = Math.min(r.width / (c.w * 1.6), r.height / (c.h * 1.6), view.s * 6);
   view.tx = r.width / 2 - cx * view.s; view.ty = r.height / 2 + cy * view.s; applyView(); renderAll();
@@ -2582,7 +2731,7 @@ function renderQC() {
     <label>Sistema<select data-g="sistema"><option${S.cfg.sistema === '380/220' ? ' selected' : ''}>380/220</option><option${S.cfg.sistema === '220/127' ? ' selected' : ''}>220/127</option></select></label>
     <label>Fases disponíveis<select data-g="nf"><option value="3"${nf === 3 ? ' selected' : ''}>Trifásico (R, S, T)</option><option value="2"${nf === 2 ? ' selected' : ''}>Bifásico (R, S)</option></select></label>
     <label>Temperatura ambiente (°C)<select data-g="temp">${TEMPS.map(t => `<option${+S.cfg.temp === +t ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    ${ehAluno() ? '' : `<label>Descida/subida por ponto (m)<input data-g="desc" type="number" step=".1" min="0" value="${esc(S.cfg.desc)}"></label>
+    ${ehAluno() ? '' : `<label>Pé-direito (m)<input data-g="teto" type="number" step=".05" min="0" value="${altCfg('teto').toFixed(2)}"></label>
     <button class="pb go" data-q="equil" style="flex:none;min-height:36px">Equilibrar fases</button>`}</div>`;
   if (!cs.length) h += `<div class="help">Este quadro ainda não tem circuitos.${sem.length ? ` Há ${sem.length} circuito(s) sem quadro: associe-os clicando no quadro na planta.` : ''}</div>`;
   else if (ehAluno()) h += tabelaAluno(cs);
@@ -2628,6 +2777,7 @@ $('#qcBody').addEventListener('change', e => {
   if (ae) { snap(); alE()[ae] = v; changed(); renderQC(); return; }
   if (aq) { snap(); const [ id, k ] = aq.split(':'); ((S.al ||= {}).qd ||= {})[id] ||= {}; S.al.qd[id][k] = v; changed(); renderQC(); return; }
   if (ak) { const c = circ(e.target.dataset.n); if (!c) return; snap(); (c.al ||= {})[ak] = v; c.auto = false; changed(); renderQC(); return; }
+  if (g === 'teto') { setAltPadrao(g, v); changed(); renderQC(); return; }
   if (g) { S.cfg[g] = g === 'sistema' ? v : +v; if (g === 'nf') for (const c of S.circuitos) c.fases = (c.fases || []).filter(f => [ 'A', 'B', 'C' ].slice(0, +v).includes(f)); changed(); renderQC(); return; }
   const c = circ(e.target.dataset.n); if (!c || !q) return;
   snap();
@@ -2639,40 +2789,132 @@ $('#qcBody').addEventListener('change', e => {
   else if (q === 'dr') c.dr = v === '' ? 'none' : v;
   c.auto = false; changed(); renderQC();
 });
-$('#qcCsv').onclick = async () => {
-  if (qcQD === 'entrada') { toast('Escolha a aba de um quadro para baixar a tabela de circuitos.'); return; }
-  const qd = byId(qcQD), cs = S.circuitos.filter(c => c.qd === qcQD);
-  const lin = [ [ 'Circuito', 'Descrição', 'Ligação', 'Tensão (V)', 'Fases', 'Iluminação (VA)', 'TUG (VA)', 'TUE (VA)', 'Total (VA)', 'Ib (A)', 'Método', 'FCT', 'FCA', 'L (m)', 'Seção (mm²)', 'Iz corrigida (A)', 'Disjuntor (A)', 'Curva', 'Queda de tensão (%)', 'DR' ] ];
-  const nn = v => v == null ? '' : n2(v);
-  for (const c of cs) { const d = VC(c); lin.push([ c.num, c.desc, c.lig, d.V, (c.fases || []).map(f => FASE_TXT[f]).join(''), n0(d.cg.il), n0(d.cg.tug), n0(d.cg.tue), n0(d.cg.tot), nn(d.Ib), d.met, nn(d.fct), nn(d.fca), nn(d.L), d.secao == null ? '' : br(d.secao), nn(d.Iz), d.In ?? '', d.curva, nn(d.dv), drNome(d.dr) ]); }
-  const data = '﻿' + lin.map(r => r.map(x => { const t = String(x ?? ''); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(';')).join('\r\n');
-  const filename = `quadro-de-cargas-${(qd?.nomeQd || 'QD').replace(/[^\w-]+/g, '')}.csv`;
-  try { if (DL) await DL.save({ filename, data }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ data ], { type: 'text/csv' })); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(`Tabela salva como ${filename}.`); }
-  catch (err) { toast('O download foi cancelado ou não foi permitido.', 'warn'); }
-};
+/* ================= exportação do quadro de cargas: CSV, imagem (PNG) e PDF =================
+   Fora dos marcadores de cálculo: os valores vêm de VC/VEnt/VQ (programa ou aluno, conforme o modo).
+   O cálculo da demanda (parcelas a–j) só entra fora do modo Aluno. */
+const vE = (v, f = n2) => v == null || v === '' ? '—' : f(v);
+function tabCircuitosQD(qd) {
+  const q = byId(qd), cs = S.circuitos.filter(c => c.qd === qd).sort(ordC);
+  /* [rótulo na imagem, cabeçalho do CSV, alinhamento] */
+  const cols = [ [ 'Circ.', 'Circuito', 'l' ], [ 'Descrição', 'Descrição', 'l' ], [ 'Ligação', 'Ligação' ], [ 'V', 'Tensão (V)' ], [ 'Fase(s)', 'Fases' ], [ 'Ilum. (VA)', 'Iluminação (VA)' ], [ 'TUG (VA)', 'TUG (VA)' ], [ 'TUE (VA)', 'TUE (VA)' ], [ 'Total (VA)', 'Total (VA)' ], [ 'IB (A)', 'Ib (A)' ], [ 'Método', 'Método' ], [ 'FCT', 'FCT' ], [ 'FCA', 'FCA' ], [ 'L (m)', 'L (m)' ], [ 'Seção (mm²)', 'Seção (mm²)' ], [ 'IZ′ (A)', 'Iz corrigida (A)' ], [ 'Disjuntor (A)', 'Disjuntor (A)' ], [ 'Curva', 'Curva' ], [ 'ΔV (%)', 'Queda de tensão (%)' ], [ 'DR', 'DR' ] ];
+  const t = { il: 0, tug: 0, tue: 0, tot: 0 }, rows = cs.map(c => {
+    const d = VC(c); for (const k in t) t[k] += d.cg[k] || 0;
+    return [ c.num, c.desc || infoC(c.num).tipo || '', c.lig === 'FF' ? 'F-F' : 'F-N', d.V, (c.fases || []).map(f => FASE_TXT[f]).join('') || '—', n0(d.cg.il), n0(d.cg.tug), n0(d.cg.tue), n0(d.cg.tot), vE(d.Ib), d.met || '—', vE(d.fct), vE(d.fca), vE(d.L), vE(d.secao, br), vE(d.Iz), vE(d.In, String), d.curva || '—', vE(d.dv), drNome(d.dr) + (d.drIn ? ` ${d.drIn} A` : '') ];
+  });
+  const foot = [ [ '', 'Total do quadro', '', '', '', n0(t.il), n0(t.tug), n0(t.tue), n0(t.tot), '', '', '', '', '', '', '', '', '', '', '' ] ];
+  const nome = q?.nomeQd || 'QD';
+  return { titulo: 'Quadro de cargas – ' + nome, arq: 'quadro-de-cargas-' + nome.replace(/[^\w-]+/g, ''), blocos: [ { cols, rows, foot } ] };
+}
+function tabEntrada() {
+  const E = VEnt(), blocos = [];
+  let ib = numA(alE().Ib), dem = null;
+  
+  const R = [ [ 'Sistema', (S.cfg.sistema || '380/220') + ' V' ], [ 'Carga instalada (C)', vE(E.C), 'kW' ], [ 'Demanda (D)', vE(E.D), 'kVA' ], [ 'Corrente de demanda', vE(ib), 'A' ], [ 'Categoria de atendimento', E.cat || '—' ],
+    [ 'Disjuntor geral', vE(E.InG, String), 'A' ], [ 'Ramal de entrada (fase)', vE(E.sEnt, br), 'mm²' ], [ 'Alimentador do quadro geral (fase)', vE(E.sAl, br), 'mm²' ], [ 'Comprimento do alimentador', vE(E.L), 'm' ], [ 'Queda de tensão no alimentador', vE(E.dv), '%' ], [ 'Condutor de aterramento', vE(E.sAt, br), 'mm²' ] ];
+  if (E.elet) R.push([ 'Eletroduto do ramal', E.elet ]);
+  for (const q of quadros().filter(q => q.pai != null && byId(q.pai))) { const v = VQ(q.id); R.push([ `Alimentador do ${q.nomeQd || 'QD'} – disjuntor`, vE(v.In, String), 'A' ], [ `Alimentador do ${q.nomeQd || 'QD'} – seção (fase)`, vE(v.secao, br), 'mm²' ]); }
+  blocos.push({ sub: 'Entrada de energia e alimentação', cols: [ [ 'Grandeza', 'Grandeza', 'l' ], [ 'Valor', 'Valor' ], [ 'Unidade', 'Unidade', 'l' ] ], rows: R.map(r => [ r[0], r[1], r[2] || '' ]) });
+  if (dem) blocos.push(dem);
+  return { titulo: 'Entrada de energia', arq: 'entrada-de-energia', blocos };
+}
+function tabQC() {
+  if (qcQD === 'entrada') return tabEntrada();
+  if (!S.circuitos.some(c => c.qd === qcQD)) { toast('Este quadro ainda não tem circuitos.', 'warn'); return null; }
+  return tabCircuitosQD(qcQD);
+}
+/* desenha a tabela num canvas; devolve também as posições (em px) onde a página do PDF pode ser cortada */
+function desenhaTab(T, s) {
+  const F = '12px Arial, Helvetica, sans-serif', FB = 'bold 12px Arial, Helvetica, sans-serif', PAD = 7, RH = 22, M = 24;
+  const g0 = document.createElement('canvas').getContext('2d'), mw = (t, b) => { g0.font = b ? FB : F; return g0.measureText(String(t ?? '')).width; };
+  const info = [ S.nome || 'Projeto elétrico', new Date().toLocaleDateString('pt-BR'), ehAluno() ? 'valores informados pelo aluno' : '' ].filter(Boolean).join(' · ');
+  for (const B of T.blocos) B.w = B.cols.map((c, i) => Math.ceil(Math.max(mw(c[0], 1), ...B.rows.map(r => mw(r[i])), ...(B.foot || []).map(r => mw(r[i], 1))) + 2 * PAD));
+  g0.font = 'bold 17px Arial, Helvetica, sans-serif'; const wt = g0.measureText(T.titulo.toUpperCase()).width;
+  const W = Math.ceil(Math.max(wt, mw(info), ...T.blocos.map(B => B.w.reduce((a, b) => a + b, 0))) + 2 * M);
+  const H = M + 46 + T.blocos.reduce((a, B) => a + (B.sub ? 28 : 0) + RH * (1 + B.rows.length + (B.foot || []).length) + 18, 0) + 18 + M;
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(W * s); cv.height = Math.ceil(H * s);
+  const g = cv.getContext('2d'); g.scale(s, s); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
+  const cortes = []; let y = M;
+  g.fillStyle = '#16502a'; g.font = 'bold 17px Arial, Helvetica, sans-serif'; g.fillText(T.titulo.toUpperCase(), M, y + 9);
+  g.fillStyle = '#566056'; g.font = F; g.fillText(info, M, y + 30); y += 46;
+  for (const B of T.blocos) {
+    cortes.push(y);
+    if (B.sub) { g.fillStyle = '#1a1f1a'; g.font = 'bold 13px Arial, Helvetica, sans-serif'; g.fillText(B.sub, M, y + 13); y += 28; }
+    const linha = (vals, tipo) => {
+      g.fillStyle = tipo === 'h' ? '#2f9e41' : tipo === 'f' ? '#e3eee4' : tipo === 'z' ? '#f4f7f4' : '#fff'; g.fillRect(M, y, B.w.reduce((a, b) => a + b, 0), RH);
+      let x = M; g.font = tipo === 'h' || tipo === 'f' ? FB : F; g.fillStyle = tipo === 'h' ? '#fff' : '#1a1f1a';
+      vals.forEach((v, i) => { const w = B.w[i], l = B.cols[i][2] === 'l'; g.textAlign = l ? 'left' : 'center'; g.fillText(String(v ?? ''), l ? x + PAD : x + w / 2, y + RH / 2 + 1); x += w; });
+      g.textAlign = 'left'; g.strokeStyle = '#b9c4b9'; g.lineWidth = 1; x = M; g.strokeRect(M + .5, y + .5, B.w.reduce((a, b) => a + b, 0) - 1, RH);
+      for (const w of B.w.slice(0, -1)) { x += w; g.beginPath(); g.moveTo(x + .5, y); g.lineTo(x + .5, y + RH); g.stroke(); }
+      y += RH; cortes.push(y);
+    };
+    linha(B.cols.map(c => c[0]), 'h'); cortes.pop();
+    B.rows.forEach((r, i) => linha(r, i % 2 ? 'z' : '')); (B.foot || []).forEach(r => linha(r, 'f')); y += 18;
+  }
+  g.fillStyle = '#8a948a'; g.font = '10px Arial, Helvetica, sans-serif'; g.fillText('Projeto Elétrico Didático – IFB', M, y + 6); y += 18 + M;
+  cortes.push(H);
+  return { cv, W, H, cortes };
+}
+/* PDF mínimo (A4) com a tabela como imagem JPEG, em uma ou mais páginas */
+function pdfTab(T) {
+  const s = 3, { cv, W, H, cortes } = desenhaTab(T, s), land = W > H * 0.75;
+  const pw = land ? 842 : 595, ph = land ? 595 : 842, mg = 28, k = Math.min((pw - 2 * mg) / W, 0.75), cap = (ph - 2 * mg) / k;
+  const pags = []; let y0 = 0;
+  while (y0 < H - 1) {
+    let y1 = Math.max(...cortes.filter(c => c > y0 + 1 && c <= y0 + cap), 0); if (!y1) y1 = Math.min(y0 + cap, H);
+    const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.ceil((y1 - y0) * s);
+    const g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(cv, 0, -Math.round(y0 * s));
+    const b64 = atob(c2.toDataURL('image/jpeg', 0.92).split(',')[1]), jpg = new Uint8Array(b64.length); for (let i = 0; i < b64.length; i++) jpg[i] = b64.charCodeAt(i);
+    pags.push({ jpg, w: c2.width, h: c2.height, dw: W * k, dh: (y1 - y0) * k }); y0 = y1;
+  }
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, ...corpo) => { offs[id] = len; put(`${id} 0 obj\n`); corpo.forEach(put); put('\nendobj\n'); };
+  const n = pags.length, f = v => (Math.round(v * 100) / 100).toString();
+  put(new Uint8Array([ 37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10 ]));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${n} /Kids [${pags.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] >>`);
+  pags.forEach((p, i) => {
+    const id = 3 + 3 * i, cont = `q ${f(p.dw)} 0 0 ${f(p.dh)} ${mg} ${f(ph - mg - p.dh)} cm /Im0 Do Q`;
+    obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${id + 2} 0 R >> >> /Contents ${id + 1} 0 R >>`);
+    obj(id + 1, `<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`);
+    obj(id + 2, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`, p.jpg, '\nendstream');
+  });
+  const nObj = 3 + 3 * n, xref = len;
+  put(`xref\n0 ${nObj}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${nObj} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function baixarQC(fmt) {
+  const T = tabQC(); if (!T) return;
+  let blob;
+  if (fmt === 'csv') {
+    const lin = []; for (const B of T.blocos) { if (T.blocos.length > 1 && B.sub) lin.push([ B.sub ]); lin.push(B.cols.map(c => c[1]), ...B.rows, ...(B.foot || [])); if (T.blocos.length > 1) lin.push([]); }
+    blob = new Blob([ '﻿' + lin.map(r => r.map(x => { const t = String(x ?? '').replace(/^—$/, ''); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(';')).join('\r\n') ], { type: 'text/csv' });
+  } else if (fmt === 'png') { const { cv } = desenhaTab(T, 2); blob = await new Promise(r => cv.toBlob(r, 'image/png')); }
+  else blob = pdfTab(T);
+  salvarArq(`${T.arq}.${fmt}`, blob, `Tabela salva como ${T.arq}.${fmt}.`);
+}
+$('#qcCsv').onclick = () => baixarQC('csv');
+$('#qcPng').onclick = () => baixarQC('png');
+$('#qcPdf').onclick = () => baixarQC('pdf');
+window.__teste.tabQC = tabQC; window.__teste.pdfTab = pdfTab;
 /* ================= lista de materiais (quantitativo) =================
    Disponível em todos os modos: seções, disjuntores, DR e diâmetros vêm de VC/VQ/VEnt (programa ou aluno, conforme o modo).
-   Premissas: comprimento pelo traçado dos eletrodutos; descida/subida (cfg.desc) em cada extremidade ligada a ponto fora do teto
-   quando o eletroduto é de teto ou piso; acréscimo de perdas e sobras (cfg.perda, 10%); arredondamento para cima, ao metro. */
-const PT_TETO = new Set([ 'luz_teto', 'luz_tub', 'entrega', 'haste' ]);
+   Premissas: comprimento pelo traçado dos eletrodutos; descidas e subidas pelas alturas dos pontos e pelo pé-direito (verticaisE)
+   acréscimo de perdas e sobras (cfg.perda, 10%); arredondamento para cima, ao metro. */
 const GRUPOS_LM = [ 'Pontos e dispositivos', 'Caixas', 'Condutores', 'Eletrodutos', 'Proteção e quadros', 'Entrada de energia' ];
 const perdaLM = () => S.cfg.perda ?? 10;
 function compE(e) {
+  const tv = e.pts.length === 2 ? trechoV(...e.pts) : null; if (tv != null) return tv;
   const A = e.pts.length === 2 && e.forma === 'curva' ? amostra(e, 32) : e.pts.map(posPt);
   let l = 0; for (let i = 1; i < A.length; i++) l += Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1]);
   return l / kUni();
-}
-/* número de descidas/subidas de um eletroduto: extremidades em pontos fora do teto */
-function descidasE(e) {
-  if (e.tipo === 'parede' || !e.pts.length) return 0;
-  return [ e.pts[0], e.pts[e.pts.length - 1] ].filter(q => { const p = q.id != null ? byId(q.id) : null; return p && !PT_TETO.has(p.tipo); }).length;
 }
 const polosTxt = n => n ? `${n}P` : '?P';
 function materiais() {
   syncCircuitos();
   const L = new Map(), avisos = new Set();
   const add = (g, desc, un, q, obs) => { const k = g + '|' + desc; const it = L.get(k) || L.set(k, { g, desc, un, q: 0, obs: new Set() }).get(k); it.q += q; if (obs) it.obs.add(obs); };
-  const desc = +S.cfg.desc || 0;
   /* pontos e caixas */
   for (const p of S.pontos) {
     const t = TIPOS[p.tipo]; if (!t) continue;
@@ -2685,7 +2927,7 @@ function materiais() {
       case 'int1': case 'int2': case 'intp': case 'inti': add(GRUPOS_LM[0], { int1: 'Interruptor simples (1 seção)', int2: 'Interruptor de 2 seções', intp: 'Interruptor paralelo (three-way)', inti: 'Interruptor intermediário (four-way)' }[p.tipo] + ', com placa 4" × 2"', 'un', 1); cx42(); break;
       case 'tug': case 'tug_int': {
         const k = circ(c), V = tensaoLig(k?.lig || 'FN'), A = pot / V > 10 ? 20 : 10;
-        add(GRUPOS_LM[0], (p.tipo === 'tug' ? `Tomada 2P+T ${A} A (NBR 14136)` : `Tomada 2P+T ${A} A conjugada com interruptor simples`) + `, altura ${(ALT[p.altura || 'baixa'] || '').toLowerCase()}`, 'un', 1, obs); cx42(); break; }
+        add(GRUPOS_LM[0], (p.tipo === 'tug' ? `Tomada 2P+T ${A} A (NBR 14136)` : `Tomada 2P+T ${A} A conjugada com interruptor simples`) + `, altura ${(ALT[p.altura || 'baixa'] || '').toLowerCase()} (${mAlt(altP(p))} m)`, 'un', 1, obs); cx42(); break; }
       case 'qd': case 'entrega': break;
       case 'medidor': add('Entrada de energia', 'Caixa de medição (padrão da distribuidora, conforme a categoria de atendimento)', 'un', 1); break;
       case 'haste': add('Entrada de energia', 'Haste de aterramento com conector (DIS-NOR-030, 6.14)', 'un', 1); add('Entrada de energia', 'Caixa de inspeção do aterramento', 'un', 1); break;
@@ -2711,15 +2953,15 @@ function materiais() {
   const rig = S.cfg.eletro === 'rigido';
   const nomeE = (tipo, D) => rig ? `Eletroduto de PVC rígido roscável DN ${D} mm (barras de 3 m)` : tipo === 'parede' ? `Eletroduto de PVC corrugado leve (amarelo) DN ${D} mm` : `Eletroduto de PVC corrugado reforçado (laranja) DN ${D} mm`;
   for (const e of S.eletrodutos) {
-    const l = compE(e), nd = descidasE(e), D = +e.diam || 20;
+    const l = compE(e), [ v0, v1 ] = verticaisE(e), lv = v0 + v1, D = +e.diam || 20;
     add('Eletrodutos', nomeE(e.tipo || 'teto', D), 'm', l, e.tipo === 'piso' ? 'piso' : e.tipo === 'parede' ? 'parede' : 'teto/laje');
-    if (nd) add('Eletrodutos', nomeE('parede', D), 'm', nd * desc, 'descidas em parede');
+    if (lv) add('Eletrodutos', nomeE('parede', D), 'm', lv, 'descidas em parede');
     for (const x of e.cond) {
       const s = sec(x), ss = s == null ? 'seção não informada' : br(s) + ' mm²';
       if (s == null) avisos.add('seção do ' + (ALIM(x.c) ? (x.c === 'AT' ? 'condutor de aterramento' : nomeAlimLM(x.c)) : 'circuito ' + x.c));
       const nome = x.c === 'AT' ? `Condutor de aterramento de cobre, ${ss}`
         : `Cabo de cobre flexível isolado 450/750 V, ${ss} – ${{ F: 'fase', N: 'neutro (azul-claro)', R: 'retorno', T: 'proteção PE (verde-amarelo)' }[x.f] || x.f}`;
-      add('Condutores', nome, 'm', l + nd * desc, ALIM(x.c) ? nomeAlimLM(x.c) : 'circ. ' + x.c);
+      add('Condutores', nome, 'm', l + lv, ALIM(x.c) ? nomeAlimLM(x.c) : 'circ. ' + x.c);
     }
   }
   /* proteção e quadros */
@@ -2759,7 +3001,7 @@ function nomeAlimLM(c) { return c === 'ENT' ? 'ramal de entrada' : c === 'AT' ? 
 function renderLM() {
   const { itens, avisos } = materiais();
   let h = `<div class="qcfg"><label>Acréscimo para perdas e sobras (%)<input data-lm="perda" type="number" min="0" max="50" step="1" value="${esc(perdaLM())}"></label>`
-    + (ehAluno() ? `<span>Descida/subida por ponto: ${br(+S.cfg.desc || 0)} m</span>` : `<label>Descida/subida por ponto (m)<input data-lm="desc" type="number" step=".1" min="0" value="${esc(S.cfg.desc)}"></label>`) + `</div>`;
+    + `<label>Pé-direito (m)<input data-lm="teto" type="number" step=".05" min="0" value="${altCfg('teto').toFixed(2)}"></label>` + `</div>`;
   if (!itens.length) h += '<div class="help">Ainda não há pontos nem eletrodutos no projeto.</div>';
   else {
     let g0 = null, n = 0;
@@ -2776,6 +3018,7 @@ $('#bLM').onclick = abrirLM;
 $('#lmClose').onclick = () => { $('#lm').hidden = true; renderAll(); };
 $('#lmBody').addEventListener('change', e => {
   const k = e.target.dataset.lm; if (!k) return; const v = +e.target.value;
+  if (k === 'teto') { setAltPadrao(k, e.target.value); changed(); renderLM(); return; }
   if (!(v >= 0)) return; snap(); S.cfg[k] = v; changed(); renderLM();
 });
 const nomeArqLM = ext => ((S.nome || 'projeto').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'projeto') + '-lista-de-materiais.' + ext;
@@ -2783,8 +3026,8 @@ function linhasLM() {
   const { itens } = materiais(); let n = 0;
   return [ [ 'Item', 'Grupo', 'Descrição', 'Unidade', 'Quantidade', 'Onde' ], ...itens.map(it => [ ++n, it.g, it.desc, it.un, it.q, it.obs ]) ];
 }
-async function salvarArq(filename, blob) {
-  try { if (DL) await DL.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(`Lista de materiais salva como ${filename}.`); }
+async function salvarArq(filename, blob, msg) {
+  try { if (DL) await DL.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); } toast(msg || `Lista de materiais salva como ${filename}.`); }
   catch (err) { toast('O download foi cancelado ou não foi permitido.', 'warn'); }
 }
 $('#lmCsv').onclick = () => {
@@ -2813,6 +3056,371 @@ async function xlsxLM() {
 $('#lmXlsx').onclick = async () => { busy('Gerando a planilha…'); let b; try { b = await xlsxLM(); } finally { busy(''); } salvarArq(nomeArqLM('xlsx'), b); };
 window.__teste.materiais = materiais; window.__teste.xlsxLM = xlsxLM;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#qc').hidden) { e.stopImmediatePropagation(); $('#qc').hidden = true; renderAll(); } else if (e.key === 'Escape' && !$('#lm').hidden) { e.stopImmediatePropagation(); $('#lm').hidden = true; renderAll(); } }, true);
+
+/* ================= vista 3D ================= */
+/* WebGL puro, sem bibliotecas externas. Coordenadas da cena em metros: x, y da planta e z a partir do piso acabado.
+   Só desenha o projeto (nenhum cálculo): vale nos três modos e na versão do aluno. */
+var V3 = null; // criado na primeira abertura; var porque renderSimb() roda antes desta linha
+const Z_PISO = -.05, Z_LAJE = -.12, FOV3 = 40 / DEG;
+const COR3 = { corrugado: { laje: '#e8741e', parede: '#e6b400' }, rigido: { laje: '#59636e', parede: '#93a0ad' } };
+const rgb3 = h => [ 1, 3, 5 ].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const v3 = { soma: (a, b, k = 1) => [ a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k ], esc: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vet: (a, b) => [ a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] ], uni: a => { const l = Math.hypot(...a) || 1; return [ a[0] / l, a[1] / l, a[2] / l ]; } };
+
+/* planta em segmentos (m) e textos, com os blocos expandidos; refeita só quando mudam a planta, a unidade ou as camadas */
+function plantaPlana() {
+  const chave = S.planta.unidade + '|' + S.cfg.ocultas.join('|'), c = plantaPlana.memo;
+  if (c && c.pl === PL && c.chave === chave) return c;
+  const segs = [], textos = [], K = 1 / kUni(), ocultas = new Set(S.cfg.ocultas), MAX = 2e5;
+  const mul = (m, n) => [ m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5] ];
+  const giro = (a, sx = 1, sy = 1) => { const c = Math.cos(a), s = Math.sin(a); return [ c * sx, s * sx, -s * sy, c * sy, 0, 0 ]; };
+  const seg = (M, a, b) => { const g = [ M[0] * a[0] + M[2] * a[1] + M[4], M[1] * a[0] + M[3] * a[1] + M[5], M[0] * b[0] + M[2] * b[1] + M[4], M[1] * b[0] + M[3] * b[1] + M[5] ]; if (segs.length < MAX && g.every(isFinite)) segs.push(g.map(v => v * K)); };
+  const arco = (M, cx, cy, r, a0, a1) => { const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / .3)); let p = null; for (let i = 0; i <= n; i++) { const t = a0 + (a1 - a0) * i / n, q = [ cx + r * Math.cos(t), cy + r * Math.sin(t) ]; if (p) seg(M, p, q); p = q; } };
+  const ent = (o, M, prof) => {
+    switch (o.t) {
+      case 'line': seg(M, [ o.x1, o.y1 ], [ o.x2, o.y2 ]); break;
+      case 'poly': for (let i = 0, n = o.closed ? o.pts.length : o.pts.length - 1; i < n; i++) {
+        const a = o.pts[i], b = o.pts[(i + 1) % o.pts.length], bu = a[2]; if (!bu) { seg(M, a, b); continue; }
+        /* centro do arco a partir da flecha (bulge) */
+        const h = (1 / bu - bu) / 4, cx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * h, cy = (a[1] + b[1]) / 2 + (b[0] - a[0]) * h, t0 = Math.atan2(a[1] - cy, a[0] - cx);
+        arco(M, cx, cy, Math.hypot(a[0] - cx, a[1] - cy), t0, t0 + 4 * Math.atan(bu));
+      } break;
+      case 'circle': arco(M, o.cx, o.cy, o.r, 0, 2 * Math.PI); break;
+      case 'arc': { let d = ((o.a1 - o.a0) % 360 + 360) % 360; if (d < 1e-9) d = 360; arco(M, o.cx, o.cy, o.r, o.a0 / DEG, (o.a0 + d) / DEG); break; }
+      case 'ell': { let p1 = o.p1; if (p1 <= o.p0) p1 += 2 * Math.PI; let p = null; for (let i = 0; i <= 32; i++) { const t = o.p0 + (p1 - o.p0) * i / 32, c = Math.cos(t), s = Math.sin(t) * o.ra, q = [ o.cx + o.mx * c - o.my * s, o.cy + o.my * c + o.mx * s ]; if (p) seg(M, p, q); p = q; } break; }
+      case 'text': case 'mtext': {
+        if (!o.s) break;
+        const N = mul(M, mul([ 1, 0, 0, 1, o.x, o.y ], giro((o.rot || 0) / DEG))), ap = Math.min(9, Math.max(1, o.ap || 1)) - 1, lin = o.t === 'text' ? [ o.s ] : o.s.split('\n'), lh = o.h * 1.4;
+        const ax = o.t === 'text' ? [ 0, .5, 1, 0, .5, 0 ][o.ha] ?? 0 : ap % 3 / 2, row = Math.floor(ap / 3);
+        /* y do meio da linha em relação ao ponto de inserção */
+        const y0 = o.t === 'text' ? ([ .35, .5, 0, -.5 ][o.va || (o.ha === 4 ? 2 : 0)] ?? .35) * o.h : row === 0 ? -o.h / 2 : (lin.length - 1) * lh * (row === 1 ? .5 : 1) + (row === 2 ? .35 * o.h : 0);
+        lin.forEach((s, i) => s.trim() && textos.push({ s, h: o.h * K * Math.hypot(N[2], N[3]), ax, y: y0 - i * lh, k: K, hl: o.h, M: N })); break;
+      }
+      case 'ins': { const b = PL.blocks[o.name]; if (!b || prof > 8) break; const N = o.dim ? M : mul(M, mul(mul([ 1, 0, 0, 1, o.x, o.y ], giro((o.rot || 0) / DEG, o.sx, o.sy)), [ 1, 0, 0, 1, -b.bx, -b.by ])); for (const x of b.ents) ent(x, N, prof + 1); }
+    }
+  };
+  if (PL) for (const o of PL.md.ents) if (!ocultas.has(o.l)) ent(o, [ 1, 0, 0, 1, -PL.off[0], -PL.off[1] ], 0);
+  return plantaPlana.memo = { pl: PL, chave, segs, textos, parede: new Map() };
+}
+/* posição real (m) do ponto: a do ponto-base da vertical, encostada na linha de parede que estiver atrás do símbolo.
+   Sem linha até 0,5 m, vale a ponta da haste do símbolo */
+function pos3(p) {
+  const b = raizV(p), k = kUni(), z = altCaixa(p); let x = b.x / k, y = b.y / k;
+  if (!naParede(b)) return [ x, y, z ];
+  const a = (b.rot || 0) / DEG, dx = Math.sin(a), dy = -Math.cos(a), memo = plantaPlana().parede, ch = `${x},${y},${a},${U()}`; let d = memo.get(ch);
+  if (d == null) {
+    const lim = Math.max(.5, .4 * U() / k); d = Infinity;
+    for (const [ x1, y1, x2, y2 ] of plantaPlana().segs) {
+      const ex = x2 - x1, ey = y2 - y1, det = ex * dy - ey * dx, l = Math.hypot(ex, ey); if (Math.abs(det) < .7 * l || !l) continue;
+      const wx = x1 - x, wy = y1 - y, t = (ex * wy - ey * wx) / det, s = (dx * wy - dy * wx) / det; if (t > -.05 && t < lim && s > -.01 && s < 1.01 && t < d) d = t;
+    }
+    if (d === Infinity) d = .38 * U() / k; memo.set(ch, d);
+  }
+  return [ x + dx * d, y + dy * d, z ];
+}
+/* caminho real do eletroduto: [{ p: [x, y, z], v: trecho que chega aqui é pela parede }], com as mesmas regras de verticaisE().
+   Pelo teto corre no pé-direito; pelo piso, logo abaixo do acabamento; pela parede, na maior das duas alturas */
+function caminho3D(e) {
+  const q0 = e.pts[0], q1 = e.pts[e.pts.length - 1], a = q0.id != null ? byId(q0.id) : null, b = q1.id != null ? byId(q1.id) : null, k = kUni();
+  const A = a && pos3(a), B = b && pos3(b); if (e.pts.length === 2 && mesmaV(a, b)) return [ { p: A }, { p: B, v: true } ];
+  const aereo = e.tipo !== 'piso' && [ a, b ].some(p => p?.tipo === 'entrega');
+  const S2 = (e.pts.length === 2 && e.forma === 'curva' && !aereo ? amostra(e, 16) : e.pts.map(posPt)).map(q => [ q[0] / k, q[1] / k ]), n = S2.length - 1;
+  const da = A ? [ A[0] - S2[0][0], A[1] - S2[0][1] ] : [ 0, 0 ], db = B ? [ B[0] - S2[n][0], B[1] - S2[n][1] ] : [ 0, 0 ], curva = n > e.pts.length - 1;
+  const xy = S2.map(([ x, y ], i) => { const t = curva ? i / n : i === n ? 1 : 0, s = curva ? 1 - t : i === 0 ? 1 : 0; return [ x + da[0] * s + db[0] * t, y + da[1] * s + db[1] * t ]; });
+  const haste = [ a, b ].some(p => p?.tipo === 'haste');
+  const zs = [ a?.tipo !== 'entrega' && A?.[2], b?.tipo !== 'entrega' && B?.[2] ].filter(z => typeof z === 'number');
+  const z = e.tipo === 'piso' || (e.tipo === 'parede' && haste) ? Z_PISO : e.tipo === 'parede' && zs.length ? Math.max(...zs) : altCfg('teto');
+  const out = xy.map(([ x, y ]) => ({ p: [ x, y, z ], v: e.tipo === 'parede' }));
+  if (A) { if (aereo && a.tipo === 'entrega') out[0].p = A; else if (Math.abs(A[2] - z) > 1e-6) { out[0].v = true; out.unshift({ p: A }); } }
+  if (B) { if (aereo && b.tipo === 'entrega') out[out.length - 1].p = B; else if (Math.abs(B[2] - z) > 1e-6) out.push({ p: B, v: true }); }
+  return out;
+}
+/* arredonda as mudanças bruscas de direção (curvas do eletroduto) */
+function curvas3D(P) {
+  const out = [ P[0] ];
+  for (let i = 1; i < P.length - 1; i++) {
+    const a = P[i - 1].p, m = P[i].p, b = P[i + 1].p, u = v3.soma(a, m, -1), w = v3.soma(b, m, -1), lu = Math.hypot(...u), lw = Math.hypot(...w);
+    if (lu < 1e-6) continue; if (lw < 1e-6 || v3.esc(u, w) / (lu * lw) < -.94) { out.push(P[i]); continue; }
+    const r = Math.min(.12, lu * .45, lw * .45), p0 = v3.soma(m, u, r / lu), p2 = v3.soma(m, w, r / lw);
+    for (let j = 0; j <= 4; j++) { const t = j / 4, s = 1 - t; out.push({ p: [ 0, 1, 2 ].map(c => s * s * p0[c] + 2 * s * t * m[c] + t * t * p2[c]), v: j === 0 ? P[i].v : P[i].v && P[i + 1].v }); }
+  }
+  out.push(P[P.length - 1]); return out;
+}
+
+/* ---- malhas: cada vértice leva o centro do objeto e o afastamento dele, para o objeto nunca ficar menor que px na tela ----
+   [ centro 3, afastamento 3, normal 3, cor 4, tamanho, px ] */
+const STR3 = 15;
+function malha3() {
+  const op = [], tr = []; let dest = op, alfa = 1;
+  const vert = (c, o, n, cor, tam, px) => dest.push(c[0], c[1], c[2], o[0], o[1], o[2], n[0], n[1], n[2], cor[0], cor[1], cor[2], alfa, tam, px);
+  const M = {
+    op, tr, apagado(s) { dest = s ? tr : op; alfa = s ? .13 : 1; },
+    /* caixa em eixos locais: x ao longo da parede, y para o ambiente, z para cima */
+    caixa(o, x0, x1, y0, y1, z0, z1, cor) {
+      const at = (x, y, z) => v3.soma(v3.soma([ 0, 0, z ], o.R, x), o.N, y), X = [ x0, x1 ], Y = [ y0, y1 ], Z = [ z0, z1 ], neg = v => v3.soma([ 0, 0, 0 ], v, -1), T = [ 0, 0, 1 ];
+      const face = (n, a, b, c, d) => { for (const q of [ a, b, c, a, c, d ]) vert(o.c, q, n, cor, o.tam, o.px); };
+      for (const i of [ 0, 1 ]) {
+        face(i ? o.R : neg(o.R), at(X[i], y0, z0), at(X[i], y1, z0), at(X[i], y1, z1), at(X[i], y0, z1));
+        face(i ? o.N : neg(o.N), at(x0, Y[i], z0), at(x1, Y[i], z0), at(x1, Y[i], z1), at(x0, Y[i], z1));
+        face(i ? T : neg(T), at(x0, y0, Z[i]), at(x1, y0, Z[i]), at(x1, y1, Z[i]), at(x0, y1, Z[i]));
+      }
+    },
+    /* disco de eixo e (vertical ou N), do afastamento h0 ao h1, centrado em m */
+    disco(o, m, e, r, h0, h1, cor) {
+      const u = Math.abs(e[2]) > .5 ? [ 1, 0, 0 ] : [ 0, 0, 1 ], w = v3.vet(e, u), n = 20, em = (t, h) => v3.soma(v3.soma(v3.soma(m, e, h), u, r * Math.cos(t)), w, r * Math.sin(t));
+      for (let i = 0; i < n; i++) {
+        const t0 = 2 * Math.PI * i / n, t1 = 2 * Math.PI * (i + 1) / n, a = em(t0, h0), b = em(t1, h0), c = em(t1, h1), d = em(t0, h1), nr = t => v3.soma(v3.soma([ 0, 0, 0 ], u, Math.cos(t)), w, Math.sin(t));
+        for (const [ q, t ] of [ [ a, t0 ], [ b, t1 ], [ c, t1 ], [ a, t0 ], [ c, t1 ], [ d, t0 ] ]) vert(o.c, q, nr(t), cor, o.tam, o.px);
+        for (const [ h, s ] of [ [ h0, -1 ], [ h1, 1 ] ]) for (const q of [ v3.soma(m, e, h), em(t0, h), em(t1, h) ]) vert(o.c, q, v3.soma([ 0, 0, 0 ], e, s), cor, o.tam, o.px);
+      }
+    },
+    tubo(P, r, cor, px) {
+      const n = 8, an = []; let u = null;
+      for (let i = 0; i < P.length; i++) {
+        const t = v3.uni(v3.soma(P[Math.min(P.length - 1, i + 1)].p, P[Math.max(0, i - 1)].p, -1));
+        u = v3.uni(u ? v3.soma(u, t, -v3.esc(u, t)) : v3.vet(t, Math.abs(t[2]) > .9 ? [ 1, 0, 0 ] : [ 0, 0, 1 ])); const w = v3.vet(t, u);
+        an.push(Array.from({ length: n }, (_, j) => { const a = 2 * Math.PI * j / n; return v3.soma(v3.soma([ 0, 0, 0 ], u, Math.cos(a)), w, Math.sin(a)); }));
+      }
+      const put = (i, j, c) => { const d = an[i][j % n]; vert(P[i].p, [ d[0] * r, d[1] * r, d[2] * r ], d, c, 2 * r, px); };
+      for (let i = 1; i < P.length; i++) { const c = cor(P[i]); for (let j = 0; j < n; j++) { put(i - 1, j, c); put(i - 1, j + 1, c); put(i, j + 1, c); put(i - 1, j, c); put(i, j + 1, c); put(i, j, c); } }
+    },
+  };
+  return M;
+}
+const C3 = { branco: rgb3('#ffffff'), escuro: rgb3('#2b322b'), luz: rgb3('#ffd451'), chapa: rgb3('#c3cbc5'), porta: rgb3('#eef1ee'), concreto: rgb3('#9aa39b'), cobre: rgb3('#b56a35'), sel: rgb3('#2f9e41'), falta: rgb3('#cd191e') };
+function ponto3D(M, p, c, marca) {
+  const a = NO_TETO.has(p.tipo) || naParede(p) ? (raizV(p).rot || 0) / DEG : 0, R = [ Math.cos(a), Math.sin(a), 0 ], N = [ -Math.sin(a), Math.cos(a), 0 ], Z = [ 0, 0, 1 ], t = TIPOS[p.tipo];
+  const cor = marca === 'sel' || marca === 'assoc' ? C3.sel : rgb3(CAT[t.cat].cor), o = (tam, px) => ({ c, R, N, tam, px });
+  const pinos = (q, x, k = 1) => { for (const [ px, pz ] of [ [ -.012, 0 ], [ 0, .007 ], [ .012, 0 ] ]) M.caixa(q, x + (px - .003) * k, x + (px + .003) * k, .018, .021, (pz - .004) * k, (pz + .004) * k, C3.escuro); };
+  const espelho = (q, w, h) => { M.caixa(q, -w, w, 0, .012, -h, h, cor); M.caixa(q, .011 - w, w - .011, .012, .018, .011 - h, h - .011, C3.branco); };
+  switch (p.tipo) {
+    case 'luz_teto': { const q = o(.3, 13); M.disco(q, [ 0, 0, 0 ], Z, .08, -.02, .005, cor); M.disco(q, [ 0, 0, 0 ], Z, .15, -.07, -.02, marca === 'sel' || marca === 'assoc' ? cor : C3.luz); break; }
+    case 'luz_tub': { const q = o(.5, 13); M.caixa(q, -.6, .6, -.06, .06, -.025, .005, cor); M.caixa(q, -.58, .58, -.035, .035, -.065, -.025, C3.luz); break; }
+    case 'luz_parede': { const q = o(.2, 13); M.caixa(q, -.06, .06, 0, .02, -.08, .08, cor); M.disco(q, [ N[0] * .08, N[1] * .08, 0 ], Z, .06, -.08, .08, C3.luz); break; }
+    case 'qd': { const q = o(.5, 20); M.caixa(q, -.19, .19, 0, .09, -.26, .26, marca === 'sel' ? C3.sel : C3.chapa); M.caixa(q, -.165, .165, .09, .1, -.235, .235, C3.porta); for (const z of [ .09, -.09 ]) M.caixa(q, -.13, .13, .1, .108, z - .035, z + .035, C3.escuro); break; }
+    case 'medidor': { const q = o(.5, 20); M.caixa(q, -.16, .16, 0, .18, -.24, .24, marca === 'sel' ? C3.sel : C3.chapa); M.disco(q, [ 0, 0, .06 ], N, .095, .18, .2, C3.porta); M.disco(q, [ 0, 0, .06 ], N, .035, .2, .206, C3.escuro); break; }
+    case 'entrega': M.tubo([ { p: [ c[0], c[1], 0 ] }, { p: [ c[0], c[1], c[2] + .15 ] } ], .09, () => marca === 'sel' ? C3.sel : C3.concreto, 3); M.caixa(o(.3, 12), -.35, .35, -.05, .05, -.05, .05, marca === 'sel' ? C3.sel : C3.escuro); break;
+    case 'haste': M.caixa(o(.3, 12), -.15, .15, -.15, .15, -.04, .04, marca === 'sel' ? C3.sel : C3.concreto); M.tubo([ { p: [ c[0], c[1], -2.4 ] }, { p: [ c[0], c[1], c[2] ] } ], .008, () => C3.cobre, 2); break;
+    default:
+      if (t.cat === 'cmd') {
+        const q = o(.12, 13), n = p.tipo === 'int2' ? 2 : 1; espelho(q, .04, .06);
+        for (let i = 0; i < n; i++) { const x = n === 2 ? (i ? .014 : -.014) : 0; M.caixa(q, x - .011, x + .011, .018, .026, -.022, .022, p.tipo === 'intp' || p.tipo === 'inti' ? C3.escuro : C3.chapa); }
+      } else if (p.tipo === 'tug_int') { const q = o(.12, 13); espelho(q, .05, .06); pinos(q, -.018); M.caixa(q, .014, .03, .018, .026, -.02, .02, C3.chapa); }
+      else { const q = o(.12, t.cat === 'tug' ? 13 : 16); espelho(q, .042, .06); pinos(q, 0, 1.5); }
+  }
+}
+
+/* ---- cena ---- */
+function cena3D() {
+  const s = V3, M = malha3(), mat = COR3[S.cfg.eletro === 'rigido' ? 'rigido' : 'corrugado'], laje = rgb3(mat.laje), par = rgb3(mat.parede), pl = plantaPlana();
+  s.tubos = []; s.itens = [];
+  for (const e of S.eletrodutos) {
+    if (!s.ver[e.tipo || 'teto'] || e.pts.length < 2) continue;
+    const mk = marcaE(e), P = curvas3D(caminho3D(e)), D = (+e.diam || 20) / 1000; M.apagado(mk === 'dim');
+    M.tubo(P, D / 2 + .002, mk === 'sel' ? () => C3.sel : mk === 'falta' ? () => C3.falta : q => q.v ? par : laje, mk === 'sel' || mk === 'falta' ? 4.5 : 2.4);
+    [ e.pts[0], e.pts[e.pts.length - 1] ].forEach((q, i) => { if (q.id == null) M.caixa({ c: P[i ? P.length - 1 : 0].p, R: [ 1, 0, 0 ], N: [ 0, 1, 0 ], tam: .1, px: 7 }, -.05, .05, -.05, .05, -.03, .03, C3.concreto); });
+    s.tubos.push({ id: e.id, P: P.map(q => q.p), dim: mk === 'dim' });
+  }
+  for (const p of S.pontos) { const mk = markOf(p), c = pos3(p); M.apagado(mk === 'dim'); ponto3D(M, p, c, mk); s.itens.push({ p, c, mk }); }
+  s.nOp = M.op.length / STR3; s.n = s.nOp + M.tr.length / STR3;
+  const G = s.gl, dados = new Float32Array(M.op.length + M.tr.length); dados.set(M.op); dados.set(M.tr, M.op.length);
+  G.bindBuffer(G.ARRAY_BUFFER, s.bMalha); G.bufferData(G.ARRAY_BUFFER, dados, G.DYNAMIC_DRAW);
+  /* piso: planta, contorno da base e textos */
+  const b = caixa3D(), m = .6; s.piso = [ b[0] - m, b[1] - m, b[3] + m, b[4] + m ];
+  const chave = pl.chave + s.piso.join(); if (s.pl !== pl || s.chave !== chave) { s.pl = pl; s.chave = chave; linhas3D(pl.segs); textos3D(pl.textos); }
+  pede3D();
+}
+/* limites da cena: planta e pontos */
+function caixa3D(ps) {
+  const b = [ Infinity, Infinity, 0, -Infinity, -Infinity, altCfg('teto') ], k = kUni(), add = (x, y) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); };
+  for (const p of ps || S.pontos) { const c = pos3(p); add(c[0], c[1]); b[5] = Math.max(b[5], c[2]); }
+  if (PL && !ps) { add(PL.bb.x0 / k, PL.bb.y0 / k); add(PL.bb.x1 / k, PL.bb.y1 / k); }
+  return b[0] === Infinity ? [ 0, 0, 0, 10, 10, 3 ] : b;
+}
+function linhas3D(segs) {
+  const G = V3.gl, [ x0, y0, x1, y1 ] = V3.piso, d = new Float32Array((segs.length + 4) * 6 * 9); let i = 0;
+  const lin = (a, b, z, c) => { for (const [ t, l ] of [ [ 0, -1 ], [ 0, 1 ], [ 1, 1 ], [ 0, -1 ], [ 1, 1 ], [ 1, -1 ] ]) { d.set([ a[0], a[1], z, b[0], b[1], z, t, l, c ], i); i += 9; } };
+  for (const g of segs) lin([ g[0], g[1] ], [ g[2], g[3] ], 0, .42);
+  const Q = [ [ x0, y0 ], [ x1, y0 ], [ x1, y1 ], [ x0, y1 ] ]; Q.forEach((q, j) => lin(q, Q[(j + 1) % 4], Z_LAJE, .75));
+  G.bindBuffer(G.ARRAY_BUFFER, V3.bLin); G.bufferData(G.ARRAY_BUFFER, d, G.STATIC_DRAW); V3.nLin = i / 9;
+}
+/* textos da planta num atlas de textura; os maiores têm prioridade se faltar espaço */
+function textos3D(ts) {
+  const G = V3.gl, T = 2048, F = 32, H = 44, cv = document.createElement('canvas'); cv.width = cv.height = T; const x = cv.getContext('2d'), d = [], pos = new Map();
+  x.font = `${F}px "Open Sans",Arial,sans-serif`; x.fillStyle = '#6f7a70'; x.textBaseline = 'middle'; let cx = 0, cy = 0;
+  for (const t of [ ...ts ].sort((a, b) => b.h - a.h)) {
+    let u = pos.get(t.s);
+    if (!u) { const w = Math.min(T, Math.ceil(x.measureText(t.s).width) + 8); if (cx + w > T) { cx = 0; cy += H; } if (cy + H > T) break; x.fillText(t.s, cx + 4, cy + H / 2); pos.set(t.s, u = [ cx, cy, w ]); cx += w; }
+    const e = t.hl / F, w = (u[2] - 8) * e, xa = -w * t.ax - 4 * e, xb = xa + u[2] * e, ya = t.y - H / 2 * e, yb = t.y + H / 2 * e, m = t.M;
+    const v = (px, py, a, b) => d.push((m[0] * px + m[2] * py + m[4]) * t.k, (m[1] * px + m[3] * py + m[5]) * t.k, a / T, b / T), q = [ [ xa, ya, u[0], u[1] + H ], [ xb, ya, u[0] + u[2], u[1] + H ], [ xb, yb, u[0] + u[2], u[1] ], [ xa, yb, u[0], u[1] ] ];
+    for (const i of [ 0, 1, 2, 0, 2, 3 ]) v(...q[i]);
+  }
+  G.bindTexture(G.TEXTURE_2D, V3.tex); G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, cv); G.generateMipmap(G.TEXTURE_2D);
+  G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR);
+  G.bindBuffer(G.ARRAY_BUFFER, V3.bTxt); G.bufferData(G.ARRAY_BUFFER, new Float32Array(d), G.STATIC_DRAW); V3.nTxt = d.length / 4;
+}
+const GLSL3 = {
+  malha: [ `attribute vec3 c,o,n;attribute vec4 cor;attribute vec2 tp;uniform mat4 M;uniform float pxm;varying vec4 vc;
+    void main(){float w=max((M*vec4(c,1.)).w,.001);float k=clamp(tp.y*w/(tp.x*pxm),1.,8.);float l=.8+.18*max(dot(n,vec3(.36,-.48,.8)),0.)+.12*max(dot(n,vec3(-.6,.64,.48)),0.);vc=vec4(cor.rgb*min(l,1.),cor.a);gl_Position=M*vec4(c+o*k,1.);}`,
+    'precision mediump float;varying vec4 vc;void main(){gl_FragColor=vec4(vc.rgb*vc.a,vc.a);}' ],
+  linha: [ `attribute vec3 a,b;attribute vec3 k;uniform mat4 M;uniform vec2 tela;uniform float esp;varying float vk;
+    void main(){vec4 A=M*vec4(a,1.),B=M*vec4(b,1.);float e=.02;if(A.w<e&&B.w<e){gl_Position=vec4(2.,2.,2.,1.);return;}if(A.w<e)A=mix(A,B,(e-A.w)/(B.w-A.w));if(B.w<e)B=mix(B,A,(e-B.w)/(A.w-B.w));
+    vec2 d=(B.xy/B.w-A.xy/A.w)*tela;float l=length(d);d=l>0.?d/l:vec2(1.,0.);vec4 P=k.x<.5?A:B;P.xy+=vec2(-d.y,d.x)*k.y*esp/tela*P.w;vk=k.z;gl_Position=P;}`,
+    'precision mediump float;varying float vk;void main(){gl_FragColor=vec4(vec3(vk,vk+.03,vk),1.);}' ],
+  texto: [ 'attribute vec4 p;uniform mat4 M;varying vec2 uv;void main(){uv=p.zw;gl_Position=M*vec4(p.xy,.003,1.);}', 'precision mediump float;varying vec2 uv;uniform sampler2D t;void main(){vec4 c=texture2D(t,uv);if(c.a<.02)discard;gl_FragColor=c;}' ],
+  piso: [ 'attribute vec2 p;uniform mat4 M;uniform vec4 q;uniform float z;void main(){gl_Position=M*vec4(mix(q.xy,q.zw,p),z,1.);}', 'precision mediump float;void main(){gl_FragColor=vec4(.925,.945,.925,1.);}' ],
+};
+function prepara3D(s) {
+  const G = s.gl; s.prog = {};
+  for (const k in GLSL3) {
+    const P = G.createProgram(); GLSL3[k].forEach((src, i) => { const h = G.createShader(i ? G.FRAGMENT_SHADER : G.VERTEX_SHADER); G.shaderSource(h, src); G.compileShader(h); G.attachShader(P, h); }); G.linkProgram(P);
+    if (!G.getProgramParameter(P, G.LINK_STATUS)) throw new Error(`programa gráfico "${k}": ${G.getProgramInfoLog(P)}`);
+    const at = {}, un = {}; for (let i = 0; i < G.getProgramParameter(P, G.ACTIVE_ATTRIBUTES); i++) { const n = G.getActiveAttrib(P, i).name; at[n] = G.getAttribLocation(P, n); }
+    for (let i = 0; i < G.getProgramParameter(P, G.ACTIVE_UNIFORMS); i++) { const n = G.getActiveUniform(P, i).name; un[n] = G.getUniformLocation(P, n); }
+    s.prog[k] = { P, at, un };
+  }
+  for (const b of [ 'bMalha', 'bLin', 'bTxt', 'bPiso' ]) s[b] = G.createBuffer();
+  G.bindBuffer(G.ARRAY_BUFFER, s.bPiso); G.bufferData(G.ARRAY_BUFFER, new Float32Array([ 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1 ]), G.STATIC_DRAW);
+  s.tex = G.createTexture(); s.pl = null; // força o reenvio da planta
+}
+/* ---- câmera: órbita em torno de um alvo ---- */
+function camera3D() {
+  const { alvo: A, yaw, inc, d } = V3.cam, W = V3.w, H = V3.h, r = [ -Math.sin(yaw), Math.cos(yaw), 0 ], t = [ Math.cos(inc) * Math.cos(yaw), Math.cos(inc) * Math.sin(yaw), Math.sin(inc) ], u = v3.vet(t, r), E = v3.soma(A, t, d);
+  const f = 1 / Math.tan(FOV3 / 2), fx = f * H / W, n = Math.max(.02, d * .02), F = d * 4 + 200, a = (F + n) / (n - F), b = 2 * F * n / (n - F), er = -v3.esc(r, E), eu = -v3.esc(u, E), et = -v3.esc(t, E);
+  /* colunas de projeção × vista */
+  const M = [ 0, 1, 2 ].flatMap(i => [ fx * r[i], f * u[i], a * t[i], -t[i] ]).concat([ fx * er, f * eu, a * et + b, -et ]);
+  return { M, r, u, t, f, proj: q => { const w = M[3] * q[0] + M[7] * q[1] + M[11] * q[2] + M[15]; if (w < n) return null; return [ (1 + (M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]) / w) * W / 2, (1 - (M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13]) / w) * H / 2, w ]; } };
+}
+function enquadra3D(ps) {
+  const b = caixa3D(ps?.length ? ps : null), c = V3.cam; const m = ps?.length ? 1 : .6; b[0] -= m; b[1] -= m; b[3] += m; b[4] += m;
+  const barra = Math.min(V3.h * .3, $('#v3bar').offsetHeight + 12); // faixa ocupada pela barra, no alto
+  c.alvo = [ (b[0] + b[3]) / 2, (b[1] + b[4]) / 2, Math.min(1.2, b[5] / 2) ]; c.d = 1;
+  const { r, u, t, f } = camera3D(), tx = V3.w / V3.h / f, ty = (1 - barra / V3.h) / f; let d = 1;
+  for (const x of [ b[0], b[3] ]) for (const y of [ b[1], b[4] ]) for (const z of [ b[2], b[5] ]) { const q = v3.soma([ x, y, z ], c.alvo, -1), k = v3.esc(q, t); d = Math.max(d, Math.abs(v3.esc(q, r)) / tx + k, Math.abs(v3.esc(q, u)) / ty + k); }
+  c.d = d * 1.08; desloca3D(0, barra / 2);
+}
+const VISTAS3 = { persp: [ -60, 38 ], sup: [ -90, 90 ], frente: [ -90, 4 ], lado: [ 0, 4 ] };
+/* pontos do circuito n, com o quadro e os pontos por onde passam os eletrodutos dele */
+function ptsCirc3D(n) { const ids = new Set(S.eletrodutos.filter(e => e.cond.some(c => c.c === n)).flatMap(e => e.pts.map(q => q.id))); return S.pontos.filter(p => noCirc(p, n) || ids.has(p.id)); }
+function vista3D(k) { V3.cam.yaw = VISTAS3[k][0] / DEG; V3.cam.inc = VISTAS3[k][1] / DEG; enquadra3D(hiC != null ? ptsCirc3D(hiC) : null); }
+function gira3D(dx, dy) { const c = V3.cam; c.yaw -= dx * .006; c.inc = Math.max(-80 / DEG, Math.min(90 / DEG, c.inc + dy * .006)); pede3D(); }
+function desloca3D(dx, dy) { const c = V3.cam, { r, u, f } = camera3D(), k = 2 * c.d / (f * V3.h); c.alvo = v3.soma(v3.soma(c.alvo, r, -dx * k), u, dy * k); pede3D(); }
+function zoom3D(f, x = V3.w / 2, y = V3.h / 2) { const c = V3.cam, d = Math.min(2000, Math.max(.4, c.d / f)), k = 1 - d / c.d; desloca3D(-(x - V3.w / 2) * k, -(y - V3.h / 2) * k); c.d = d; }
+
+/* ---- desenho: só quando algo muda ---- */
+function pede3D() { if (V3?.on && !V3.raf) V3.raf = requestAnimationFrame(() => { V3.raf = 0; if (V3.on && !V3.perdido) desenha3D(); }); }
+function desenha3D() {
+  const s = V3, G = s.gl, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(s.w * dpr), H = Math.round(s.h * dpr); if (!W || !H) return;
+  if (s.cv.width !== W || s.cv.height !== H) { s.cv.width = s.rot.width = W; s.cv.height = s.rot.height = H; }
+  const cam = camera3D(), F = G.FLOAT;
+  const usa = (k, buf, tam, L) => { const p = s.prog[k]; G.useProgram(p.P); G.uniformMatrix4fv(p.un.M, false, cam.M); G.bindBuffer(G.ARRAY_BUFFER, buf); for (let i = 0; i < 8; i++) G.disableVertexAttribArray(i); for (const [ n, q, o ] of L) { G.enableVertexAttribArray(p.at[n]); G.vertexAttribPointer(p.at[n], q, F, false, tam * 4, o * 4); } return p.un; };
+  G.viewport(0, 0, W, H); G.depthMask(true); G.clearColor(.988, .992, .988, 1); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT); G.enable(G.DEPTH_TEST); G.depthFunc(G.LEQUAL); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA); G.disable(G.BLEND);
+  /* visto por baixo o piso não aparece, para mostrar os eletrodutos embutidos nele */
+  const un = usa('piso', s.bPiso, 2, [ [ 'p', 2, 0 ] ]); G.uniform4fv(un.q, s.piso); G.uniform1f(un.z, Z_LAJE); G.enable(G.CULL_FACE); G.drawArrays(G.TRIANGLES, 0, 6); G.disable(G.CULL_FACE);
+  if (s.ver.planta) {
+    const l = usa('linha', s.bLin, 9, [ [ 'a', 3, 0 ], [ 'b', 3, 3 ], [ 'k', 3, 6 ] ]); G.uniform2f(l.tela, W, H); G.uniform1f(l.esp, 1.1 * dpr); G.drawArrays(G.TRIANGLES, 0, s.nLin);
+    if (s.nTxt && cam.t[2] > 0) { G.enable(G.BLEND); G.depthMask(false); usa('texto', s.bTxt, 4, [ [ 'p', 4, 0 ] ]); G.bindTexture(G.TEXTURE_2D, s.tex); G.drawArrays(G.TRIANGLES, 0, s.nTxt); G.depthMask(true); G.disable(G.BLEND); }
+  }
+  if (s.n) {
+    const m = usa('malha', s.bMalha, STR3, [ [ 'c', 3, 0 ], [ 'o', 3, 3 ], [ 'n', 3, 6 ], [ 'cor', 4, 9 ], [ 'tp', 2, 13 ] ]); G.uniform1f(m.pxm, cam.f * s.h / 2); G.drawArrays(G.TRIANGLES, 0, s.nOp);
+    if (s.n > s.nOp) { G.enable(G.BLEND); G.depthMask(false); G.drawArrays(G.TRIANGLES, s.nOp, s.n - s.nOp); G.depthMask(true); G.disable(G.BLEND); }
+  }
+  rotulos3D(cam, dpr);
+}
+function texto3D(p) {
+  const t = TIPOS[p.tipo], c = p.circuito ? String(p.circuito) : '?';
+  return t.cat === 'cmd' ? letras(p.comandos).join(',') || '?' : t.cat === 'qd' ? p.nomeQd || 'QD' : t.cat === 'ent' ? ENT_TXT[p.tipo] : t.cat === 'ilum' ? `${c} ${p.comando || '?'}` : t.cat === 'tug' ? c : `${p.sigla || ''} ${c}`.trim();
+}
+/* rótulos (circuito, letra, nome) e cota de altura dos pontos selecionados, sobre a cena */
+function rotulos3D(cam, dpr) {
+  const x = V3.rot.getContext('2d'), ocup = []; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, V3.w, V3.h); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const etiq = (s, cx, cy, cor, forca, fundo = '#ffffffdd') => {
+    const w = x.measureText(s).width / 2 + 4, b = [ cx - w, cy - 8, cx + w, cy + 8 ]; if (!forca && ocup.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) return;
+    ocup.push(b); x.fillStyle = fundo; x.beginPath(); x.roundRect(b[0], b[1], 2 * w, 16, 4); x.fill(); x.fillStyle = cor; x.fillText(s, cx, cy + .5);
+  };
+  x.font = '700 11.5px "Open Sans",Arial,sans-serif';
+  const vis = V3.itens.map(i => ({ ...i, q: cam.proj(i.c) })).filter(i => i.q && i.q[0] > -40 && i.q[0] < V3.w + 40 && i.q[1] > -40 && i.q[1] < V3.h + 40);
+  for (const i of vis) if (i.mk === 'sel' && Math.abs(i.c[2]) > .01) {
+    const b = cam.proj([ i.c[0], i.c[1], 0 ]); if (!b) continue;
+    x.strokeStyle = '#1d6b2a'; x.lineWidth = 1.5; x.setLineDash([ 5, 3 ]); x.beginPath(); x.moveTo(i.q[0], i.q[1]); x.lineTo(b[0], b[1]); x.stroke(); x.setLineDash([]); x.beginPath(); x.arc(b[0], b[1], 3, 0, 7); x.fillStyle = '#1d6b2a'; x.fill();
+    if (Math.hypot(b[0] - i.q[0], b[1] - i.q[1]) > 14) etiq(`${mAlt(i.c[2])} m`, (i.q[0] + b[0]) / 2 + 28, (i.q[1] + b[1]) / 2, '#fff', true, '#1d6b2a'); else etiq(`${mAlt(i.c[2])} m`, i.q[0] + 34, i.q[1], '#fff', true, '#1d6b2a');
+  }
+  if (!V3.ver.rotulos) return;
+  const pr = i => i.mk === 'sel' ? 0 : TIPOS[i.p.tipo].cat === 'qd' ? 1 : 2;
+  for (const i of vis.filter(i => i.mk !== 'dim').sort((a, b) => pr(a) - pr(b) || a.q[2] - b.q[2])) etiq(texto3D(i.p), i.q[0], i.q[1] - 11 - Math.max(8, .16 * cam.f * V3.h / 2 / i.q[2]), CAT[TIPOS[i.p.tipo].cat].cor, false);
+}
+
+/* ---- seleção: o que está sob o cursor, pontos antes dos eletrodutos ---- */
+function sob3D(x, y) {
+  const cam = camera3D(), out = [], esc = cam.f * V3.h / 2;
+  for (const i of V3.itens) { const q = cam.proj(i.c); if (!q) continue; const r = Math.max(13, ([ 'qd', 'medidor' ].includes(i.p.tipo) ? .25 : i.p.tipo === 'luz_teto' ? .15 : .06) * esc / q[2]), d = Math.hypot(q[0] - x, q[1] - y); if (d < r) out.push({ k: 'p', id: i.p.id, o: d / r + (i.mk === 'dim' ? 5 : 0) }); }
+  for (const t of V3.tubos) {
+    let m = Infinity, a = null;
+    for (const p of t.P) { const b = cam.proj(p); if (a && b) { const ex = b[0] - a[0], ey = b[1] - a[1], l = ex * ex + ey * ey, k = l ? Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l)) : 0; m = Math.min(m, Math.hypot(a[0] + ex * k - x, a[1] + ey * k - y)); } a = b; }
+    if (m < 7) out.push({ k: 'e', id: t.id, o: 2 + m / 7 + (t.dim ? 5 : 0) });
+  }
+  return out.sort((a, b) => a.o - b.o);
+}
+function clique3D(x, y, soma) {
+  const L = sob3D(x, y);
+  if (tool === ASSOC) {
+    const p = L.filter(i => i.k === 'p').map(i => byId(i.id)).find(p => isLuz(p) || isCmd(p));
+    if (p && isLuz(p)) alternarLampada(p); else if (p && !assocIds.includes(p.id)) { assocIds.push(p.id); renderSimb(); toast('Interruptor incluído na associação.'); } return;
+  }
+  if (soma) { const p = L.find(i => i.k === 'p'); if (p) { const s = new Set(selSet); s.has(p.id) ? s.delete(p.id) : s.add(p.id); setSel([ ...s ]); renderAll(); } return; }
+  /* clicar de novo no mesmo lugar passa ao elemento seguinte */
+  const u = V3.ultimo, ch = L.map(i => i.k + i.id).join(), n = u && u.ch === ch && Math.hypot(u.x - x, u.y - y) < 8 ? (u.n + 1) % L.length : 0; V3.ultimo = L.length ? { ch, x, y, n } : null;
+  const i = L[n]; setSel(i?.k === 'p' ? [ i.id ] : []); if (i?.k === 'e') selE = i.id; renderAll();
+}
+
+/* ---- abrir, fechar e barra ---- */
+function barra3D() {
+  const chk = (k, t) => `<label><input type="checkbox" data-v3="${k}"${V3.ver[k] ? ' checked' : ''}> ${t}</label>`, m = COR3[S.cfg.eletro === 'rigido' ? 'rigido' : 'corrugado'];
+  const cs = [ ...S.circuitos ].sort((a, b) => a.num - b.num), h = `<div class="v3l"><button data-vista="persp">Perspectiva</button><button data-vista="sup">De cima</button><button data-vista="frente">Frente</button><button data-vista="lado">Lateral</button>`
+    + `<select id="v3Circ" aria-label="Destacar circuito"><option value="">Todos os circuitos</option>${cs.map(c => `<option value="${esc(c.num)}"${hiC === c.num ? ' selected' : ''}>${esc(c.num)}${c.desc ? ' – ' + esc(c.desc) : ''}</option>`).join('')}</select><button class="v3x" data-v3x="1">Voltar à planta</button></div>`
+    + `<div class="v3l"><span>Eletrodutos:</span>${chk('teto', 'teto')}${chk('piso', 'piso')}${chk('parede', 'só pela parede')}<i></i>${chk('planta', 'Planta')}${chk('rotulos', 'Rótulos')}<i></i><span><b style="background:${m.laje}"></b>laje e piso</span><span><b style="background:${m.parede}"></b>parede</span></div>`;
+  if (V3.barra !== h) { V3.barra = h; $('#v3bar').innerHTML = h; }
+}
+function atualiza3D() { if (V3?.on && !V3.perdido) { barra3D(); cena3D(); } }
+function mede3D() { const r = $('#cv').getBoundingClientRect(); V3.w = r.width; V3.h = r.height; }
+function abrir3D() {
+  if (!PL && !S.pontos.length) { toast('Abra uma planta ou lance os pontos antes de ver o projeto em 3D.', 'warn'); return; }
+  if (!V3) {
+    const cv = $('#v3gl'), gl = cv.getContext('webgl', { antialias: true, alpha: false });
+    if (!gl) { toast('Este navegador não oferece suporte a gráficos 3D (WebGL).', 'warn'); return; }
+    const s = { gl, cv, rot: $('#v3rot'), cam: { alvo: [ 0, 0, 1 ], yaw: 0, inc: 0, d: 20 }, ver: { teto: true, piso: true, parede: true, planta: true, rotulos: true }, tubos: [], itens: [] };
+    try { prepara3D(s); } catch (err) { console.error(err); toast('Não foi possível iniciar a vista 3D neste navegador.', 'warn'); return; }
+    V3 = s; eventos3D();
+  }
+  if (tool && tool !== ASSOC) setTool(null);
+  V3.on = true; $('#cv').classList.add('em3d'); $('#b3D').classList.add('on'); $('#b3D').setAttribute('aria-pressed', 'true'); mede3D(); atualiza3D();
+  if (V3.proj !== S.planta) { V3.proj = S.planta; vista3D('persp'); }
+  if (!V3.dica) { V3.dica = true; toast('Arraste para girar; com o botão direito (ou dois dedos) para deslocar; roda para aproximar. Clique num ponto para ver a altura.'); }
+}
+function fechar3D() { if (!V3?.on) return; V3.on = false; $('#cv').classList.remove('em3d'); $('#b3D').classList.remove('on'); $('#b3D').setAttribute('aria-pressed', 'false'); }
+function eventos3D() {
+  const cv = V3.cv, P = new Map(); let a = null;
+  const pinca = () => { const [ p, q ] = [ ...P.values() ]; return { d: Math.hypot(p.x - q.x, p.y - q.y), x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); a = P.size === 2 ? { pin: pinca() } : P.size > 2 ? null : { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, pan: e.button !== 0, b: e.button }; });
+  cv.addEventListener('pointermove', e => {
+    if (!a || !P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    if (a.pin) { if (P.size !== 2) return; const n = pinca(); desloca3D(n.x - a.pin.x, n.y - a.pin.y); zoom3D(n.d / (a.pin.d || 1), n.x, n.y); a.pin = n; return; }
+    if (!a.mov && Math.hypot(e.offsetX - a.x0, e.offsetY - a.y0) < 4) return; a.mov = true;
+    (a.pan || e.shiftKey ? desloca3D : gira3D)(e.offsetX - a.x, e.offsetY - a.y); a.x = e.offsetX; a.y = e.offsetY;
+  });
+  const fim = e => { P.delete(e.pointerId); if (a && !a.pin && !a.mov && a.b === 0 && e.type === 'pointerup') clique3D(e.offsetX, e.offsetY, e.shiftKey || e.ctrlKey || e.metaKey || multi); if (!P.size || a?.pin) a = null; };
+  cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim); cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoom3D(Math.exp(-e.deltaY * .0015), e.offsetX, e.offsetY); }, { passive: false });
+  cv.addEventListener('keydown', e => { const g = { ArrowLeft: [ -20, 0 ], ArrowRight: [ 20, 0 ], ArrowUp: [ 0, 20 ], ArrowDown: [ 0, -20 ] }[e.key]; if (g) { e.preventDefault(); (e.shiftKey ? desloca3D : gira3D)(...g); } else if (e.key === '+' || e.key === '=') zoom3D(1.2); else if (e.key === '-') zoom3D(1 / 1.2); });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); V3.perdido = true; });
+  cv.addEventListener('webglcontextrestored', () => { V3.perdido = false; prepara3D(V3); atualiza3D(); });
+  new ResizeObserver(() => { if (V3.on) { mede3D(); pede3D(); } }).observe($('#cv'));
+  $('#v3bar').addEventListener('click', e => { const v = e.target.dataset.vista; if (v) vista3D(v); else if (e.target.dataset.v3x) fechar3D(); });
+  $('#v3bar').addEventListener('change', e => {
+    if (e.target.dataset.v3) { V3.ver[e.target.dataset.v3] = e.target.checked; cena3D(); return; }
+    if (e.target.id === 'v3Circ') { const n = e.target.value || null; if (contHi) limparCont(); if (n !== hiC) destacar(n); enquadra3D(n ? ptsCirc3D(n) : null); }
+  });
+}
+$('#b3D').onclick = () => V3?.on ? fechar3D() : abrir3D();
 
 /* ================= envio para avaliação (aluno) e devolução (professor) ================= */
 /* serviço: Google Apps Script (avaliacao/Codigo.gs). Aluno: login Google obrigatório na versão do aluno; professor: senha. */
