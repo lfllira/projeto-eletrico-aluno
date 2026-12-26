@@ -185,6 +185,8 @@ header{grid-area:top;color:var(--ink);z-index:3}
 #props h3 .pic{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--g) 12%,transparent)}
 #props h3 .pic svg{width:20px;height:20px}
 .sec{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin:12px 0 8px}
+.vpar{display:block;width:100%;color:var(--ink);margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.alts{border-top:1px solid var(--line);padding:10px 0;margin-top:12px}.alts summary{cursor:pointer;font-weight:700;font-size:13px;margin-bottom:8px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
 .ccard{border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--g) 5%,var(--panel));padding:10px 10px 8px;margin:14px 0 10px}
 .ccard .t{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
@@ -706,11 +708,89 @@ const TIPOS = {
   haste: { nome: 'Haste de aterramento (caixa de inspeção)', cat: 'ent', def: {}, gira: 0 },
 };
 const ENT_TXT = { entrega: 'Ponto de entrega', medidor: 'Medição', haste: 'Aterramento' };
-const ALT = { baixa: 'Baixa (0,30 m)', media: 'Média (1,10 m)', alta: 'Alta (2,20 m)' };
+const ALT = { baixa: 'Baixa', media: 'Média', alta: 'Alta' };
 const isCmd = p => TIPOS[p.tipo].cat === 'cmd' || TIPOS[p.tipo].cmd;
 const isCarga = p => { const c = TIPOS[p.tipo].cat; return c !== 'cmd' && c !== 'qd' && c !== 'ent'; };
 const isEnt = p => TIPOS[p.tipo].cat === 'ent';
 const isLuz = p => TIPOS[p.tipo].cat === 'ilum';
+/* ---- altura dos pontos (m, do piso ao centro da caixa) ----
+   p.h só existe quando a altura foi alterada à mão; sem ela vale o padrão do tipo, editável no projeto (cfg.alt) */
+const ALT_PADRAO = { teto: 2.8, baixa: .3, media: 1.1, alta: 2.2, cmd: 1.1, luz_parede: 2.1, qd: 1.5, medidor: 1.5, entrega: 5, haste: 0 };
+const ALT_CAMPOS = [ [ 'teto', 'Pé-direito (luz no teto)' ], [ 'cmd', 'Interruptores' ], [ 'baixa', 'Tomada baixa' ], [ 'media', 'Tomada média' ], [ 'alta', 'Tomada alta' ], [ 'luz_parede', 'Arandela' ], [ 'qd', 'Quadro' ], [ 'medidor', 'Caixa de medição' ], [ 'entrega', 'Ponto de entrega' ] ];
+const altCfg = k => S.cfg.alt?.[k] ?? ALT_PADRAO[k];
+const temClasseAlt = p => TIPOS[p.tipo].cat === 'tug' || TIPOS[p.tipo].cat.startsWith('tue');
+const altDefault = p => altCfg(temClasseAlt(p) ? p.altura || 'baixa' : TIPOS[p.tipo].cat === 'cmd' ? 'cmd' : ALT_PADRAO[p.tipo] != null ? p.tipo : 'teto');
+const altP = p => p.h ?? altDefault(p);
+const mAlt = v => (+v).toFixed(2).replace('.', ',');
+const sufAlt = p => p.h == null ? '' : `h=${mAlt(p.h)}`;
+function setAltura(p, v) {
+  if (v === '' || v == null || !isFinite(+v)) { delete p.h; return; }
+  v = Math.max(0, +v);
+  /* nas tomadas, a simbologia (baixa, média, alta) acompanha a altura digitada */
+  if (temClasseAlt(p)) p.altura = Object.keys(ALT).reduce((a, k) => Math.abs(altCfg(k) - v) < Math.abs(altCfg(a) - v) ? k : a);
+  if (Math.abs(v - altDefault(p)) < 1e-6) delete p.h; else p.h = v;
+}
+/* ---- pontos na mesma vertical da parede ----
+   p.vert = id do ponto-base. Em planta os símbolos ficam em sequência, da parede para dentro do ambiente;
+   a posição real de todos é a do ponto-base, e x, y dos demais são derivados dele a cada desenho */
+const D_VERT = .68;
+const naParede = p => !!TIPOS[p.tipo].gira && p.tipo !== 'luz_tub';
+const raizV = p => (p.vert != null && byId(p.vert)) || p;
+const filhosV = b => S.pontos.filter(p => p.vert === b.id).sort((a, c) => altP(a) - altP(c) || a.id - c.id);
+const grupoV = p => { const b = raizV(p); return [ b, ...filhosV(b) ]; };
+const mesmaV = (a, b) => !!a && !!b && a.id !== b.id && raizV(a).id === raizV(b).id;
+let emVert = new Set();
+function posV(b, i) { const a = (b.rot || 0) / DEG, d = D_VERT * i * U(); return { x: b.x - Math.sin(a) * d, y: b.y + Math.cos(a) * d, rot: b.rot || 0 }; }
+function alinhaVert() {
+  emVert = new Set();
+  const bases = new Set();
+  for (const p of S.pontos) if (p.vert != null) { const b = byId(p.vert); if (!b || b.vert != null || b.id === p.id) delete p.vert; else bases.add(b); }
+  for (const b of bases) { emVert.add(b.id); filhosV(b).forEach((p, i) => { Object.assign(p, posV(b, i + 1)); emVert.add(p.id); }); }
+}
+/* ao inserir sobre um ponto de parede, o novo ponto entra na mesma vertical */
+function encaixaVert(p) {
+  if (!naParede(p)) return p;
+  let m = null, md = .5 * U();
+  for (const q of S.pontos) if (naParede(q)) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < md) { md = d; m = q; } }
+  if (m) { const b = raizV(m); Object.assign(p, posV(b, filhosV(b).length + 1), { vert: b.id }); }
+  return p;
+}
+function juntarVert(ps) {
+  const b = raizV(ps[0]), todos = new Set(ps.flatMap(grupoV));
+  for (const p of todos) if (p !== b) p.vert = b.id;
+  delete b.vert;
+}
+/* tira os pontos ids da vertical; se o ponto-base sair, o seguinte assume o lugar dele */
+function soltarVert(ids) {
+  for (const id of ids) {
+    const p = byId(id); if (!p) continue;
+    if (p.vert != null) { delete p.vert; continue; }
+    const [ n, ...resto ] = filhosV(p); if (!n) continue;
+    delete n.vert; n.x = p.x; n.y = p.y; for (const q of resto) q.vert = n.id;
+  }
+}
+function separarVert(p) {
+  const b = raizV(p), a = (b.rot || 0) / DEG, x = b.x, y = b.y;
+  soltarVert([ p.id ]); p.x = x + Math.cos(a) * 1.2 * U(); p.y = y + Math.sin(a) * 1.2 * U();
+}
+/* caixas 4" × 2" têm cerca de 10 cm de altura: centros mais próximos que isso se sobrepõem */
+const conflitoV = p => grupoV(p).filter(q => q.id !== p.id && Math.abs(altP(q) - altP(p)) < .1 - 1e-9);
+/* comprimento real (m) do trecho entre dois vértices na mesma vertical; null se não for o caso */
+function trechoV(q1, q2) { const a = q1?.id != null ? byId(q1.id) : null, b = q2?.id != null ? byId(q2.id) : null; return mesmaV(a, b) ? Math.abs(altP(a) - altP(b)) : null; }
+/* vista frontal da parede com os pontos da mesma vertical */
+function vistaParede(p) {
+  const g = grupoV(p).sort((a, b) => altP(b) - altP(a)), topo = Math.max(altCfg('teto'), ...g.map(altP)), Y = h => 132 - 120 * h / topo, X = 34;
+  let ly = -Infinity, h = '';
+  for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (S.eletrodutos.some(e => e.pts.some(q => q.id === g[i].id) && e.pts.some(q => q.id === g[j].id))) h += `<path d="M${X} ${f4(Y(altP(g[i])))}V${f4(Y(altP(g[j])))}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="7 3 2 3"/>`;
+  for (const q of g) {
+    const y = Y(altP(q)), on = q.id === p.id; ly = Math.max(y, ly + 17);
+    h += `<g data-vsel="${q.id}" style="cursor:pointer"><rect x="0" y="${f4(ly - 8)}" width="260" height="16" fill="${on ? '#2f9e4126' : 'transparent'}"/><rect x="${X - 5}" y="${f4(y - 7)}" width="10" height="14" rx="1.5" fill="#fff" stroke="${CAT[TIPOS[q.tipo].cat].cor}" stroke-width="${on ? 2.4 : 1.5}"/><path d="M${X + 7} ${f4(y)}L58 ${f4(ly)}" stroke="currentColor" stroke-opacity=".45"/>`
+      + `<text x="62" y="${f4(ly)}" font-size="11" dominant-baseline="central" fill="currentColor"${on ? ' font-weight="700"' : ''}>${mAlt(altP(q))} m · ${esc(CURTO_V[q.tipo] || CURTO[q.tipo])} nº ${q.id}</text></g>`;
+  }
+  const H = Math.max(142, ly + 14);
+  return `<svg class="vpar" viewBox="0 0 260 ${f4(H)}" role="img" aria-label="Vista da parede com os pontos na mesma vertical"><path d="M4 12H256M4 132H256" stroke="currentColor" stroke-opacity=".6"/>${h}</svg>`;
+}
+const CURTO_V = { int1: 'Interruptor simples', int2: 'Interruptor duplo', intp: 'Interruptor paralelo', inti: 'Intermediário', tug: 'Tomada', tug_int: 'Tomada com interruptor', tue_aq: 'TUE aquecimento', tue_ref: 'TUE climatização', tue_mot: 'TUE motores', tue_out: 'TUE outros' };
 const letras = s => String(s || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
 
 /* ---- símbolos: unidades locais (1 u = 0,40 m na escala 1), parede em −y, ambiente em +y ---- */
@@ -742,16 +822,17 @@ function shape(p) {
 }
 function labelItems(p, off) {
   const t = TIPOS[p.tipo], c = p.circuito ? String(p.circuito) : '?';
-  if (p.tipo === 'luz_teto') return [ [ -.22, .22, c, .28, 0 ], [ .23, .22, p.comando || '', .3, 1 ], [ 0, -.24, `${p.potencia ?? ''}VA`, .28, 0 ] ];
+  if (p.tipo === 'luz_teto') return [ [ -.22, .22, c, .28, 0 ], [ .23, .22, p.comando || '', .3, 1 ], [ 0, -.24, `${p.potencia ?? ''}VA`, .28, 0 ], ...(p.h != null ? [ [ 0, -.68, sufAlt(p), .24, 0 ] ] : []) ];
+  const suf = p.h == null ? '' : '  ' + sufAlt(p);
   const ang = (p.rot || 0) / DEG, dir = (d, s = 0) => [ -Math.sin(ang) * d + Math.cos(ang) * s, Math.cos(ang) * d + Math.sin(ang) * s ];
-  if (t.cat === 'cmd') { const [ x, y ] = off || dir(.45); return [ [ x, y, letras(p.comandos).join(',') || '?', .32, 1 ] ]; }
-  if (t.cat === 'qd') { const [ x, y ] = off || dir(.32); return [ [ x, y, p.nomeQd || 'QD', .32, 1 ] ]; }
-  if (t.cat === 'ent') { const [ x, y ] = off || dir(.62); return [ [ x, y, ENT_TXT[p.tipo], .24, 1 ] ]; }
+  if (t.cat === 'cmd') { const [ x, y ] = off || dir(.45); return [ [ x, y, (letras(p.comandos).join(',') || '?') + suf, .32, 1 ] ]; }
+  if (t.cat === 'qd') { const [ x, y ] = off || dir(.32); return [ [ x, y, (p.nomeQd || 'QD') + suf, .32, 1 ] ]; }
+  if (t.cat === 'ent') { const [ x, y ] = off || dir(.62); return [ [ x, y, ENT_TXT[p.tipo] + suf, .24, 1 ] ]; }
   let l1, l2;
   if (t.cat === 'ilum') { l1 = `${c}  ${p.comando || '?'}`; l2 = `${p.potencia ?? ''}VA`; }
   else if (t.cat === 'tug') { l1 = `${p.potencia ?? ''}VA`; l2 = c; }
   else { l1 = `${p.sigla || ''} ${p.potencia ?? ''}W`; l2 = c; }
-  const [ x, y ] = off || dir(.7), it = [ [ x, y + .17, l1, .28, 0 ], [ x, y - .17, l2, .28, 1 ] ];
+  const [ x, y ] = off || dir(.7), it = [ [ x, y + .17, l1, .28, 0 ], [ x, y - .17, l2 + suf, .28, 1 ] ];
   if (p.tipo === 'tug_int') { const [ ix, iy ] = dir(.02, .46); it.push([ ix - Math.sin(ang) * .3, iy + Math.cos(ang) * .3, letras(p.comandos).join(',') || '?', .28, 1 ]); }
   return it;
 }
@@ -759,12 +840,12 @@ function labels(p, off) { return labelItems(p, off).map(([ x, y, t, h, b ]) => T
 /* tamanho e posição padrão do rótulo externo de cada símbolo (unidades locais) */
 function rotuloSpec(p) {
   const t = TIPOS[p.tipo]; if (p.tipo === 'luz_teto') return null;
-  const ang = (p.rot || 0) / DEG, c = p.circuito ? String(p.circuito) : '?';
-  if (t.cat === 'cmd') { const s = letras(p.comandos).join(',') || '?'; return { d: .45, ang, w: s.length * .32 * .6 + .1, h: .4 }; }
-  if (t.cat === 'qd') { const s = p.nomeQd || 'QD'; return { d: .32, ang, w: s.length * .32 * .62 + .1, h: .4 }; }
-  if (t.cat === 'ent') { const s = ENT_TXT[p.tipo]; return { d: .62, ang, w: s.length * .24 * .58 + .1, h: .32 }; }
-  const l1 = t.cat === 'ilum' ? `${c}  ${p.comando || '?'}` : t.cat === 'tug' ? `${p.potencia ?? ''}VA` : `${p.sigla || ''} ${p.potencia ?? ''}W`;
-  return { d: .7, ang, w: Math.max(l1.length, c.length) * .28 * .58 + .12, h: .72 };
+  const ang = (p.rot || 0) / DEG, suf = p.h == null ? '' : '  ' + sufAlt(p), c = (p.circuito ? String(p.circuito) : '?') + suf;
+  if (t.cat === 'cmd') { const s = (letras(p.comandos).join(',') || '?') + suf; return { d: .45, ang, w: s.length * .32 * .6 + .1, h: .4 }; }
+  if (t.cat === 'qd') { const s = (p.nomeQd || 'QD') + suf; return { d: .32, ang, w: s.length * .32 * .62 + .1, h: .4 }; }
+  if (t.cat === 'ent') { const s = ENT_TXT[p.tipo] + suf; return { d: .62, ang, w: s.length * .24 * .58 + .1, h: .32 }; }
+  const l1 = t.cat === 'ilum' ? `${p.circuito || '?'}  ${p.comando || '?'}` : t.cat === 'tug' ? `${p.potencia ?? ''}VA` : `${p.sigla || ''} ${p.potencia ?? ''}W`;
+  return { d: .7, ang, w: Math.max(l1.length, t.cat === 'ilum' ? `${p.potencia ?? ''}VA${suf}`.length : c.length) * .28 * .58 + .12, h: .72 };
 }
 /* posiciona os rótulos (circuito, potência, letras) evitando símbolos, eletrodutos, marcações, outros rótulos e a planta */
 let rotOff = new Map(), callOff = new Map();
@@ -839,13 +920,13 @@ function layoutRotulos() {
 /* 1 u = 7,2 mm no papel: ponto de luz com Ø 7,2 mm e textos de 2 mm (0,28 u) na escala de impressão escolhida */
 const U = () => 0.0072 * (S.cfg.plot || 100) * ({ m: 1, cm: 100, mm: 1000 }[S.planta.unidade] || 1) * (S.cfg.ajuste || 1);
 function symSVG(p, mark) {
-  const t = TIPOS[p.tipo], cor = S.cfg.preto ? '#1a1f1a' : CAT[t.cat].cor, u = U();
-  const ring = mark === 'sel' ? `<circle r=".85" fill="none" stroke="#2f9e41" stroke-width="2" stroke-dasharray="5 3"${VE}/>`
-    : mark === 'assoc' ? `<circle r=".8" fill="#2f9e4126" stroke="#2f9e41" stroke-width="2"${VE}/>`
-    : mark === 'cand' ? `<circle r=".8" fill="none" stroke="#2f9e41" stroke-opacity=".45" stroke-dasharray="2 3"${VE}/>`
-    : mark === 'hi' ? `<circle r=".85" fill="#2f9e411f" stroke="#2f9e41" stroke-width="2.5"${VE}/>` : '';
+  const t = TIPOS[p.tipo], cor = S.cfg.preto ? '#1a1f1a' : CAT[t.cat].cor, u = U(), ev = emVert.has(p.id), R = r => ev ? r / 2 : r;
+  const ring = mark === 'sel' ? `<circle r="${R(.85)}" fill="none" stroke="#2f9e41" stroke-width="2" stroke-dasharray="5 3"${VE}/>`
+    : mark === 'assoc' ? `<circle r="${R(.8)}" fill="#2f9e4126" stroke="#2f9e41" stroke-width="2"${VE}/>`
+    : mark === 'cand' ? `<circle r="${R(.8)}" fill="none" stroke="#2f9e41" stroke-opacity=".45" stroke-dasharray="2 3"${VE}/>`
+    : mark === 'hi' ? `<circle r="${R(.85)}" fill="#2f9e411f" stroke="#2f9e41" stroke-width="2.5"${VE}/>` : '';
   return `<g data-id="${p.id}"${mark === 'dim' ? ' opacity=".18"' : ''} transform="translate(${f4(p.x)} ${f4(p.y)}) scale(${f4(u)})" color="${cor}" stroke="currentColor" fill="none" style="cursor:${tool === ASSOC ? 'pointer' : 'move'}">`
-    + `<circle r=".75" fill="transparent" stroke="none"/>` + ring
+    + `<circle r="${ev ? .34 : .75}" fill="transparent" stroke="none"/>` + ring
     + `<g transform="rotate(${f4(p.rot || 0)})" stroke-width="1.5">${shape(p)}</g>` + labels(p, p.id ? rotOff.get(p.id) : null) + `</g>`;
 }
 
@@ -1194,6 +1275,8 @@ function fimE(chain) {
   if (drawE && drawE.pts.length >= 2) {
     snap();
     const e = { id: 'E' + (S.proxE++), pts: drawE.pts, ...S.ultimoE, cond: [], pos: .5 };
+    /* entre pontos da mesma vertical: trecho reto dentro da parede */
+    if (e.pts.length === 2 && trechoV(...e.pts) != null) Object.assign(e, { tipo: 'parede', forma: 'reta', marca: 'chamada' });
     S.eletrodutos.push(e); melhorCurva(e); changed();
     drawE = chain && e.pts[e.pts.length - 1].id != null ? { pts: [ e.pts[e.pts.length - 1] ] } : null;
   } else drawE = null;
@@ -1460,7 +1543,7 @@ function markOf(p) {
   }
   return selSet.has(p.id) ? 'sel' : '';
 }
-function renderSimb(recalc = true) { secMemo = new Map(); if (recalc) { try { rotOff = layoutRotulos(); } catch (err) { rotOff = new Map(); console.error('layout', err); } } $('#eletro').innerHTML = S.eletrodutos.map(e => eletroSVG(e, marcaE(e))).join('') + legendaSVG(); $('#simb').innerHTML = S.pontos.map(p => symSVG(p, markOf(p))).join(''); $('#coment').innerHTML = coms().map(comSVG).join(''); }
+function renderSimb(recalc = true) { secMemo = new Map(); alinhaVert(); if (recalc) { try { rotOff = layoutRotulos(); } catch (err) { rotOff = new Map(); console.error('layout', err); } } $('#eletro').innerHTML = S.eletrodutos.map(e => eletroSVG(e, marcaE(e))).join('') + legendaSVG(); $('#simb').innerHTML = S.pontos.map(p => symSVG(p, markOf(p))).join(''); $('#coment').innerHTML = coms().map(comSVG).join(''); }
 function renderAll() { renderSimb(); renderProps(); $('#empty').hidden = !!PL; barraResumo(); }
 
 function renderPal() {
@@ -1593,10 +1676,19 @@ function verifPonto(p, fios = verifFios()) {
   if (isLuz(p)) { if (!p.comando) add('erro', 'Lâmpada sem grupo de comando.'); else if (!S.pontos.some(q => isCmd(q) && letras(q.comandos).includes(p.comando))) add('erro', `Grupo "${p.comando}" sem interruptor.`); }
   if (isCmd(p)) { const L = letras(p.comandos), cs = circuitosDoComando(p); if (!L.length) add('erro', 'Interruptor sem lâmpada associada.'); for (const x of L) if (!lampadasDe([ x ]).length) add('erro', `Grupo "${x}" sem lâmpada.`); if (cs.length > 1) add('erro', `Comanda circuitos diferentes (${cs.join(', ')}).`); }
   if (cat === 'qd') for (const c of S.circuitos.filter(c => c.qd === p.id)) { if (!c.desc) add('aviso', `Circuito ${c.num} sem descrição.`); if (!infoC(c.num).n) add('aviso', `Circuito ${c.num} sem pontos.`); }
+  for (const t of verifAlturas([ p ])) add('aviso', t.replace(/^[^:]*:\s*/, '').replace(/^./, m => m.toUpperCase()));
   const re = new RegExp(`nº ${p.id}:`);
   for (const t of fios) if (re.test(t)) add(/sem eletroduto/.test(t) ? 'aviso' : 'erro', t.replace(/^[^:]*:\s*/, '').replace(/^./, m => m.toUpperCase()));
   if (contR) for (const x of contR.itens) if (x.pts.includes(p.id) || (cat === 'qd' && contR.qd === p.id)) add(x.nivel, x.txt);
   return it.filter((x, i) => it.findIndex(y => y.txt === x.txt) === i);
+}
+function verifAlturas(ps = S.pontos) {
+  const L = [], nome = p => `${TIPOS[p.tipo].nome} nº ${p.id}`, so1 = ps.length === 1;
+  for (const p of ps) {
+    if (!isEnt(p) && altP(p) > altCfg('teto') + 1e-9) L.push(`${nome(p)}: altura de ${mAlt(altP(p))} m acima do pé-direito (${mAlt(altCfg('teto'))} m).`);
+    for (const q of conflitoV(p)) if (so1 || p.id < q.id) L.push(`${nome(p)}: praticamente na mesma altura de ${nome(q)}, na mesma vertical. Altere uma das alturas ou use a tomada conjugada com interruptor.`);
+  }
+  return L;
 }
 const nivelProb = t => /sem (grupo|lâmpada|interruptor|quadro)|falta |Nenhum quadro|comanda circuitos|sem eletroduto/i.test(t) ? 'erro' : 'aviso';
 const vlistHTML = (it, vazio) => `<ul class="vlist">${it.length ? it.map(x => `<li class="${x.nivel}"${x.pid != null ? ` data-vp="${x.pid}"` : ''}><b>${x.nivel === 'erro' ? '✕' : '!'}</b><span>${esc(x.txt)}</span></li>`).join('') : `<li class="ok"><b>✓</b><span>${vazio}</span></li>`}</ul>`;
@@ -1655,8 +1747,12 @@ function renderProps0(tab) {
       + `<div class="two">${field('Sigla', 'sigla', p.sigla, 'text', 'maxlength="4"')}${field('Potência (W)', 'potencia', p.potencia, 'number', 'min="0" step="100"')}</div>`;
   }
   if (isCarga(p)) h += classeSel(p);
-  if (cat === 'tug' || cat.startsWith('tue') || t.gira) h += sec('Instalação');
-  if (cat === 'tug' || cat.startsWith('tue')) h += `<label class="f">Altura de instalação<select data-f="altura">${Object.entries(ALT).map(([ k, v ]) => `<option value="${k}"${p.altura === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
+  h += sec('Instalação');
+  const cAlt = field('Altura (m)', 'h', altP(p).toFixed(2), 'number', 'min="0" step="0.05"');
+  h += temClasseAlt(p) ? `<div class="two"><label class="f">Posição<select data-f="altura">${Object.entries(ALT).map(([ k, v ]) => `<option value="${k}"${(p.altura || 'baixa') === k ? ' selected' : ''}>${v} (${mAlt(altCfg(k))} m)</option>`).join('')}</select></label>${cAlt}</div>` : cAlt;
+  h += p.h != null ? `<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="help" style="flex:1">Alterada à mão (padrão: ${mAlt(altDefault(p))} m)</span><button class="pb sm" data-a="hpad">Usar o padrão</button></div>` : `<div class="help" style="margin:-4px 0 12px">Altura padrão, do piso ao centro do ponto.</div>`;
+  if (emVert.has(p.id)) h += `<div class="help"><b style="color:var(--ink)">Na mesma vertical da parede</b></div>${vistaParede(p)}<div class="row" style="margin-bottom:12px"><button class="pb sm" data-a="vsep">Separar este ponto</button></div>`;
+  else if (naParede(p)) h += `<div class="help" style="margin-bottom:12px">Para pôr outro ponto nesta mesma vertical, escolha o símbolo e clique sobre este.</div>`;
   if (cat === 'ent') h += field('Ambiente', 'ambiente', p.ambiente, 'text', 'placeholder="ex.: Muro frontal"');
   if (t.gira) h += `<label class="f">Rotação (graus)</label><div class="row" style="margin:-6px 0 12px"><button class="pb" data-a="r+">⟲ 90°</button><button class="pb" data-a="r-">⟳ 90°</button><input data-f="rot" type="number" step="15" value="${esc(p.rot || 0)}" style="width:80px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:0 8px;font-size:16px;color:var(--ink)"></div>`;
   h += `<div class="row"><button class="pb" data-a="dup">Duplicar</button><button class="pb del" data-a="del">Excluir</button></div>`;
@@ -1674,6 +1770,9 @@ function propsMulti(ps) {
     h += field('Ambiente (aplica a todos)', 'm_ambiente', am.length === 1 ? am[0] : '', 'text', am.length > 1 ? 'placeholder="valores diferentes"' : '');
   }
   if (cmds.length) h += `<div class="row" style="margin-bottom:12px"><button class="pb go" data-a="assoc">Associar lâmpadas a ${cmds.length === 1 ? 'este interruptor' : `estes ${cmds.length} interruptores`}</button></div><div class="help" style="margin:-4px 0 12px">Use para interruptores paralelos e intermediários que comandam as mesmas lâmpadas.</div>`;
+  const hs = [ ...new Set(ps.map(p => altP(p).toFixed(2))) ];
+  h += field('Altura (m) (aplica a todos)', 'm_h', hs.length === 1 ? hs[0] : '', 'number', `min="0" step="0.05"${hs.length > 1 ? ' placeholder="valores diferentes"' : ''}`);
+  if (ps.every(naParede) && new Set(ps.map(p => raizV(p).id)).size > 1) h += `<div class="row" style="margin-bottom:12px"><button class="pb go" data-a="vjun">Alinhar na mesma vertical</button></div><div class="help" style="margin:-4px 0 12px">Para tomada e interruptor um acima do outro na parede: em planta, os símbolos ficam em sequência a partir da parede.</div>`;
   h += `<div class="row"><button class="pb del" data-a="del">Excluir selecionados</button></div>`;
   return h;
 }
@@ -1707,6 +1806,7 @@ function probsProjeto() {
   for (const i of ints) { const cs = circuitosDoComando(i); if (!letras(i.comandos).length) probs.push(`Interruptor nº ${i.id} sem lâmpada associada.`); else if (cs.length > 1) probs.push(`Interruptor nº ${i.id} comanda circuitos diferentes (${cs.join(', ')}).`); }
   for (const c of S.circuitos) { if (!c.desc) probs.push(`Circuito ${c.num} sem descrição.`); if (c.qd == null) probs.push(`Circuito ${c.num} sem quadro.`); }
   if (S.pontos.some(isCarga) && !quadros().length) probs.push('Nenhum quadro de distribuição lançado.');
+  probs.push(...verifAlturas());
   probs.push(...verifFios());
   if (!ehAluno()) probs.push(...verifOcupacao());
   return S.pontos.length ? [ ...new Set(probs) ] : [];
@@ -1718,6 +1818,7 @@ function verifComandos() {
   return vlistHTML(it, 'Nenhuma pendência encontrada.');
 }
 function pendHTML() { const L = pendenciasAluno(); return L.length ? `<h4>Cálculos a preencher</h4><ul class="help" style="padding-left:18px;margin:4px 0">${L.slice(0, 15).map(x => `<li>${esc(x)}</li>`).join('')}${L.length > 15 ? `<li>… e mais ${L.length - 15}</li>` : ''}</ul><div class="note">Preencha no Quadro de cargas; a taxa de ocupação, no painel de cada eletroduto.</div>` : ''; }
+let altAberto = false;
 function propsVazio(tab) {
   const n = S.pontos.length;
   if (tab === 'circ') return `<h3>Circuitos do projeto</h3><div class="cat">${n} ${n === 1 ? 'ponto' : 'pontos'} · ${S.circuitos.length} ${S.circuitos.length === 1 ? 'circuito' : 'circuitos'}</div>${resumo()}${ehAluno() ? '' : resumoClasses()}`;
@@ -1729,12 +1830,17 @@ function propsVazio(tab) {
   <li>Clique no quadro de distribuição para nomear os circuitos, definir a tensão ou criar circuitos antes de lançar os pontos.</li>
   <li>Para os comandos: selecione o interruptor (ou vários, com Shift ou "Seleção múltipla"), toque em <b>Associar lâmpadas</b> e clique nas lâmpadas.</li>
   <li>Com a ferramenta <b>Eletroduto</b>, clique de símbolo em símbolo para traçar a tubulação; depois selecione cada eletroduto e indique os condutores (fase, neutro, retorno e terra).</li>
+  <li>Tomada e interruptor um acima do outro: clique com o segundo símbolo sobre o primeiro e ajuste as alturas nas propriedades.</li>
   <li>Arraste para mover. Tecla R gira, Delete exclui.</li></ol></div>
+  <details class="alts"${altAberto ? ' open' : ''}><summary>Alturas padrão (m)</summary><div class="two">${ALT_CAMPOS.map(([ k, n ]) => `<label class="f">${n}<input data-alt="${k}" type="number" min="0" step="0.05" value="${altCfg(k).toFixed(2)}"></label>`).join('')}</div><div class="help">Valem para os pontos cuja altura não foi alterada à mão. Campo vazio volta ao valor inicial.</div></details>
   ${comentariosHTML()}<div class="note">Resumo por circuito na aba <b>Circuitos</b>; pendências na aba <b>Verificação</b>.</div>`;
 }
 function setField(p, f, v) {
   if (f === 'potencia' || f === 'rot') v = v === '' ? '' : +v;
   if (f === 'pai') { p.pai = v === '' ? null : +v; renderSimb(); changed(); return; }
+  if (f === 'h') { setAltura(p, v); renderSimb(); changed(); return; }
+  if (f === 'altura') delete p.h;
+  if (f === 'rot') p = raizV(p);
   if (f === 'comandos') v = v.toLowerCase();
   if (f === 'comando') v = v.trim().toLowerCase();
   if (f === 'equipSel') { const e = EQUIP[TIPOS[p.tipo].cat][+v]; p.equip = e[0]; p.sigla = e[1]; p.potencia = e[2]; p.classe = e[3]; renderProps(); }
@@ -1743,7 +1849,7 @@ function setField(p, f, v) {
   if (f === 'ambiente') S.ultimo[p.tipo] = { ...(S.ultimo[p.tipo] || {}), ambiente: v };
   renderSimb(); changed();
 }
-const pick = p => { const o = {}; for (const k of [ 'circuito', 'potencia', 'altura', 'equip', 'sigla', 'classe', 'ambiente' ]) if (p[k] !== undefined) o[k] = p[k]; return o; };
+const pick = p => { const o = {}; for (const k of [ 'circuito', 'potencia', 'altura', 'equip', 'sigla', 'classe', 'ambiente' ]) if (p[k] !== undefined && !(k === 'altura' && p.h != null)) o[k] = p[k]; return o; };
 function novoPonto(k, x, y) {
   const t = TIPOS[k], p = { id: S.prox, tipo: k, x, y, rot: 0, circuito: '', ambiente: '', ...t.def };
   if (t.cat.startsWith('tue')) { const e = EQUIP[t.cat][0]; p.equip = e[0]; p.sigla = e[1]; p.potencia = e[2]; p.classe = e[3]; }
@@ -1751,8 +1857,8 @@ function novoPonto(k, x, y) {
   if (isCmd(p) && t.cat === 'cmd') p.circuito = '';
   return p;
 }
-function delSel() { snap(); for (const e of S.eletrodutos) e.pts = e.pts.map(q => q.id != null && selSet.has(q.id) ? (([ x, y ]) => ({ x, y }))(posPt(q)) : q); S.pontos = S.pontos.filter(p => !selSet.has(p.id)); setSel([]); renderAll(); changed(); }
-function rotate(ps, d) { snap(); for (const p of ps) if (TIPOS[p.tipo].gira) p.rot = (((+p.rot || 0) + d) % 360 + 360) % 360; renderAll(); changed(); }
+function delSel() { snap(); for (const e of S.eletrodutos) e.pts = e.pts.map(q => q.id != null && selSet.has(q.id) ? (([ x, y ]) => ({ x, y }))(posPt(q)) : q); soltarVert(selSet); S.pontos = S.pontos.filter(p => !selSet.has(p.id)); setSel([]); renderAll(); changed(); }
+function rotate(ps, d) { snap(); for (const p of new Set(ps.map(raizV))) if (TIPOS[p.tipo].gira) p.rot = (((+p.rot || 0) + d) % 360 + 360) % 360; renderAll(); changed(); }
 
 /* ================= interação no desenho ================= */
 const svg = $('#svg'), ptrs = new Map();
@@ -1797,7 +1903,7 @@ svg.addEventListener('pointerdown', e => {
     if (!selSet.has(id)) setSel([ id ]); else sel = id;
     renderAll();
     const [ wx, wy ] = toWorld(e.offsetX, e.offsetY);
-    act = { k: 'drag', items: selPts().map(p => ({ p, dx: p.x - wx, dy: p.y - wy })), sx: e.offsetX, sy: e.offsetY, moved: false, before: foto() };
+    act = { k: 'drag', items: [ ...new Set(selPts().map(raizV)) ].map(p => ({ p, dx: p.x - wx, dy: p.y - wy })), sx: e.offsetX, sy: e.offsetY, moved: false, before: foto() };
   } else act = { k: 'pan', sx: e.offsetX, sy: e.offsetY, tx: view.tx, ty: view.ty, moved: false };
 });
 svg.addEventListener('pointermove', e => {
@@ -1805,7 +1911,7 @@ svg.addEventListener('pointermove', e => {
   if (PL) $('#coord').textContent = `x: ${br((wx + PL.off[0]) / k)} m   y: ${br((wy + PL.off[1]) / k)} m`;
   if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (tool === ELETRO && !act) ghostE(wx, wy);
-  else if (tool && tool !== ASSOC && tool !== COMENT && PL && !act) $('#ghost').innerHTML = symSVG({ ...novoPonto(tool, wx, wy), id: 0 });
+  else if (tool && tool !== ASSOC && tool !== COMENT && PL && !act) $('#ghost').innerHTML = symSVG(encaixaVert({ ...novoPonto(tool, wx, wy), id: 0 }));
   if (!act) return;
   if (act.k === 'pinch' && ptrs.size === 2) {
     const [ a, b ] = [ ...ptrs.values() ], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
@@ -1837,7 +1943,7 @@ function endPtr(e) {
   if (act.k === 'mv') { if (act.moved) { undo.push(act.before); redo = []; renderSimb(); changed(); } act = null; return; }
   if (act.k === 'drag' && act.moved) {
     undo.push(act.before); redo = [];
-    const ids = new Set(act.items.map(it => it.p.id)), lst = S.eletrodutos.filter(x => !x.kManual && x.pts.some(q => ids.has(q.id)));
+    const ids = new Set(act.items.flatMap(it => grupoV(it.p).map(p => p.id))), lst = S.eletrodutos.filter(x => !x.kManual && x.pts.some(q => ids.has(q.id)));
     if (lst.length) reorganizarCurvas(lst);
     renderSimb();
     changed();
@@ -1846,8 +1952,9 @@ function endPtr(e) {
     if (tool === ELETRO) { const [ wx, wy ] = toWorld(e.offsetX, e.offsetY); cliqueE(wx, wy); ghostE(wx, wy); }
     else if (tool && tool !== ASSOC && PL) {
       const [ wx, wy ] = toWorld(e.offsetX, e.offsetY); snap();
-      const p = novoPonto(tool, wx, wy); S.prox++; S.pontos.push(p); setSel([ p.id ]);
+      const p = encaixaVert(novoPonto(tool, wx, wy)); S.prox++; S.pontos.push(p); setSel([ p.id ]);
       renderAll(); changed();
+      if (p.vert != null) { const cf = conflitoV(p).length; toast(cf ? `Pontos na mesma vertical e na mesma altura (${mAlt(altP(p))} m): altere uma das alturas.` : `Ponto incluído na mesma vertical do ponto nº ${p.vert}, a ${mAlt(altP(p))} m do piso.`, cf ? 'warn' : '', [ 'Separar', () => { if (byId(p.id)?.vert == null) return; snap(); separarVert(byId(p.id)); renderAll(); changed(); } ]); }
     } else if (!tool && (selSet.size || selE) && !multi) { setSel([]); renderAll(); }
   }
   act = null;
@@ -1880,13 +1987,17 @@ $('#props').addEventListener('input', e => {
   if (e.target.dataset.c === 'desc') { const c = circ(e.target.dataset.n); if (c) { if (!focusSnap) snap(); focusSnap = true; c.desc = e.target.value; c.auto = false; e.target.closest('.cc').classList.toggle('falta', !c.desc); dirtyFile = true; autosave(); updSave(); } return; }
   if (!f) return;
   if (!focusSnap) snap(); focusSnap = true;
+  if (f === 'm_h') { for (const p of selPts()) setAltura(p, e.target.value); renderSimb(); changed(); return; }
   if (f === 'm_circuito' || f === 'm_ambiente') {
     const k = f.slice(2); for (const p of selPts()) if (k === 'ambiente' || isCarga(p)) p[k] = e.target.value;
     renderSimb(); changed(); return;
   }
   const p = byId(sel); if (p) setField(p, f, e.target.value);
 });
+$('#props').addEventListener('toggle', e => { if (e.target.classList?.contains('alts')) altAberto = e.target.open; }, true);
 $('#props').addEventListener('change', e => {
+  const ka = e.target.dataset.alt;
+  if (ka) { const v = e.target.value; S.cfg.alt = { ...S.cfg.alt }; if (v === '' || !(+v >= 0)) delete S.cfg.alt[ka]; else S.cfg.alt[ka] = +v; renderSimb(); renderProps(); changed(); return; }
   const ef = e.target.dataset.ef;
   if (ef && selE) {
     const el = eById(selE), v = e.target.value;
@@ -1901,7 +2012,7 @@ $('#props').addEventListener('change', e => {
   }
   const f = e.target.dataset.f, k = e.target.dataset.c;
   if (f === 'comandos' || f === 'comando' || f === 'circuito' || f === 'm_circuito') { syncCircuitos(); renderProps(); return; }
-  if (f === 'potencia' || f === 'classe' || f === 'ambiente') { renderProps(); return; }
+  if ([ 'potencia', 'classe', 'ambiente', 'altura', 'h', 'm_h' ].includes(f)) { renderProps(); return; }
   if (!k || k === 'desc') return;
   const c = circ(e.target.dataset.n); if (!c) return;
   const v = e.target.value; c.auto = false;
@@ -1918,6 +2029,7 @@ $('#props').addEventListener('change', e => {
 });
 $('#props').addEventListener('click', e => {
   const tb = e.target.closest('[data-ptab]'); if (tb) { pTab = tb.dataset.ptab; renderProps(); $('#props').scrollTop = 0; return; }
+  const vs = e.target.closest('[data-vsel]'); if (vs) { setSel([ +vs.dataset.vsel ]); renderAll(); return; }
   const hi = e.target.closest('[data-hi]'); if (hi) { destacar(hi.dataset.hi); return; }
   if (e.target.dataset.a === 'cfit') { const n = e.target.dataset.n; if (hiC !== n) destacar(n); enquadrarC(n); return; }
   const ci = e.target.closest('[data-ci]'); if (ci) { focoCont(+ci.dataset.ci); return; }
@@ -1956,7 +2068,10 @@ $('#props').addEventListener('click', e => {
   else if (a === 'r+') rotate(ps, 90);
   else if (a === 'r-') rotate(ps, -90);
   else if (a === 'assoc') iniciarAssoc();
-  else if (a === 'dup') { snap(); const p = ps[0], q = { ...p, id: S.prox++, x: p.x + U() * 1.6, y: p.y }; if (isLuz(q)) q.comando = p.comando; S.pontos.push(q); setSel([ q.id ]); renderAll(); changed(); }
+  else if (a === 'hpad') { snap(); setAltura(ps[0], ''); renderAll(); changed(); }
+  else if (a === 'vjun') { snap(); juntarVert(ps); renderAll(); changed(); }
+  else if (a === 'vsep') { snap(); separarVert(ps[0]); renderAll(); changed(); }
+  else if (a === 'dup') { snap(); const p = ps[0], q = { ...p, id: S.prox++, x: p.x + U() * 1.6, y: p.y }; delete q.vert; if (isLuz(q)) q.comando = p.comando; S.pontos.push(q); setSel([ q.id ]); renderAll(); changed(); }
 });
 $('#tSel').onclick = () => { if (tool === ASSOC) fimAssoc(); else { if (tool === ELETRO && drawE) fimE(false); setTool(null); } };
 $('#tMulti').onclick = () => { multi = !multi; $('#tMulti').classList.toggle('on', multi); };
@@ -2301,7 +2416,7 @@ function gerarDXF(opt = {}) {
   }
   /* ---------- símbolos como blocos com atributos ---------- */
   const u = U(), usados = new Set();
-  const ATT = [ 'CIRCUITO', 'POTENCIA', 'COMANDO', 'CLASSE', 'AMBIENTE' ];
+  const ATT = [ 'CIRCUITO', 'POTENCIA', 'COMANDO', 'CLASSE', 'AMBIENTE', 'ALTURA' ];
   for (const p of S.pontos) {
     const bn = blocoNome(p), cat = TIPOS[p.tipo].cat, l = p.tipo === 'haste' ? 'ELE-ATERRAMENTO' : LAY_CAT[cat];
     if (!usados.has(bn)) {
@@ -2316,7 +2431,7 @@ function gerarDXF(opt = {}) {
       blocks.push([ bn, es, ATT ]);
     }
     const X = p.x + ox, Y = p.y + oy;
-    ents.push([ 'INSERT', l, null, bn, X, Y, u, p.rot || 0, [ [ 'CIRCUITO', p.circuito || '' ], [ 'POTENCIA', p.potencia ?? '' ], [ 'COMANDO', p.comando || p.comandos || '' ], [ 'CLASSE', p.classe || '' ], [ 'AMBIENTE', p.ambiente || '' ] ] ]);
+    ents.push([ 'INSERT', l, null, bn, X, Y, u, p.rot || 0, [ [ 'CIRCUITO', p.circuito || '' ], [ 'POTENCIA', p.potencia ?? '' ], [ 'COMANDO', p.comando || p.comandos || '' ], [ 'CLASSE', p.classe || '' ], [ 'AMBIENTE', p.ambiente || '' ], [ 'ALTURA', mAlt(altP(p)) ] ] ]);
     for (const [ lx, ly, t, h, b ] of labelItems(p, rotOff.get(p.id))) if (t !== '') W.text('ELE-TEXTO', X + lx * u, Y + ly * u, h * u * .75, t, 0, 1, 2, ACI_CAT[cat]);
   }
   /* ---------- eletrodutos e condutores ---------- */
@@ -2658,13 +2773,14 @@ const PT_TETO = new Set([ 'luz_teto', 'luz_tub', 'entrega', 'haste' ]);
 const GRUPOS_LM = [ 'Pontos e dispositivos', 'Caixas', 'Condutores', 'Eletrodutos', 'Proteção e quadros', 'Entrada de energia' ];
 const perdaLM = () => S.cfg.perda ?? 10;
 function compE(e) {
+  const tv = e.pts.length === 2 ? trechoV(...e.pts) : null; if (tv != null) return tv;
   const A = e.pts.length === 2 && e.forma === 'curva' ? amostra(e, 32) : e.pts.map(posPt);
   let l = 0; for (let i = 1; i < A.length; i++) l += Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1]);
   return l / kUni();
 }
 /* número de descidas/subidas de um eletroduto: extremidades em pontos fora do teto */
 function descidasE(e) {
-  if (e.tipo === 'parede' || !e.pts.length) return 0;
+  if (e.tipo === 'parede' || !e.pts.length || (e.pts.length === 2 && trechoV(...e.pts) != null)) return 0;
   return [ e.pts[0], e.pts[e.pts.length - 1] ].filter(q => { const p = q.id != null ? byId(q.id) : null; return p && !PT_TETO.has(p.tipo); }).length;
 }
 const polosTxt = n => n ? `${n}P` : '?P';
@@ -2685,7 +2801,7 @@ function materiais() {
       case 'int1': case 'int2': case 'intp': case 'inti': add(GRUPOS_LM[0], { int1: 'Interruptor simples (1 seção)', int2: 'Interruptor de 2 seções', intp: 'Interruptor paralelo (three-way)', inti: 'Interruptor intermediário (four-way)' }[p.tipo] + ', com placa 4" × 2"', 'un', 1); cx42(); break;
       case 'tug': case 'tug_int': {
         const k = circ(c), V = tensaoLig(k?.lig || 'FN'), A = pot / V > 10 ? 20 : 10;
-        add(GRUPOS_LM[0], (p.tipo === 'tug' ? `Tomada 2P+T ${A} A (NBR 14136)` : `Tomada 2P+T ${A} A conjugada com interruptor simples`) + `, altura ${(ALT[p.altura || 'baixa'] || '').toLowerCase()}`, 'un', 1, obs); cx42(); break; }
+        add(GRUPOS_LM[0], (p.tipo === 'tug' ? `Tomada 2P+T ${A} A (NBR 14136)` : `Tomada 2P+T ${A} A conjugada com interruptor simples`) + `, altura ${(ALT[p.altura || 'baixa'] || '').toLowerCase()} (${mAlt(altP(p))} m)`, 'un', 1, obs); cx42(); break; }
       case 'qd': case 'entrega': break;
       case 'medidor': add('Entrada de energia', 'Caixa de medição (padrão da distribuidora, conforme a categoria de atendimento)', 'un', 1); break;
       case 'haste': add('Entrada de energia', 'Haste de aterramento com conector (DIS-NOR-030, 6.14)', 'un', 1); add('Entrada de energia', 'Caixa de inspeção do aterramento', 'un', 1); break;
