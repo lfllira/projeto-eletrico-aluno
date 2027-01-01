@@ -321,9 +321,9 @@ table.qt{border-collapse:collapse;font-size:13px;width:100%;min-width:1180px}
 .fase .bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.fase .bar i{display:block;height:100%;background:var(--g)}
 </style>
 <div id="qc" hidden><div class="qh"><h2>Quadro de cargas e dimensionamento</h2><div class="qtabs" id="qcTabs"></div><span class="sp"></span>
-<button class="hb" id="qcCsv" title="Tabela do quadro ou da entrada de energia em planilha (CSV)">Baixar CSV</button><button class="hb" id="qcPng" title="Tabela do quadro ou da entrada de energia como imagem">Baixar imagem (PNG)</button><button class="hb" id="qcPdf" title="Tabela do quadro ou da entrada de energia em PDF (A4)">Baixar PDF</button><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
+<button class="hb bxb" aria-expanded="false">Baixar ▾</button><span class="bxs"><button class="hb" id="qcCsv" title="Tabela do quadro ou da entrada de energia em planilha (CSV)">Baixar CSV</button><button class="hb" id="qcPng" title="Tabela do quadro ou da entrada de energia como imagem">Baixar imagem (PNG)</button><button class="hb" id="qcPdf" title="Tabela do quadro ou da entrada de energia em PDF (A4)">Baixar PDF</button></span><button class="hb pri" id="qcClose">Voltar à planta</button></div><div class="qb" id="qcBody"></div></div>
 <div id="lm" hidden><div class="qh"><h2>Lista de materiais</h2><span class="sp"></span>
-<button class="hb" id="lmXlsx">Baixar planilha (XLSX)</button><button class="hb" id="lmCsv">Baixar (CSV)</button><button class="hb pri" id="lmClose">Voltar à planta</button></div><div class="qb" id="lmBody"></div></div>
+<button class="hb bxb" aria-expanded="false">Baixar ▾</button><span class="bxs"><button class="hb" id="lmXlsx">Baixar planilha (XLSX)</button><button class="hb" id="lmCsv">Baixar (CSV)</button></span><button class="hb pri" id="lmClose">Voltar à planta</button></div><div class="qb" id="lmBody"></div></div>
 <div id="dlgExp" class="dlg" hidden><div class="dbox"><h3 style="margin:0 0 10px">Exportar DXF</h3>
 <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="dlgPr"> Montar prancha com moldura e carimbo do IFB (formato A3 a A0 escolhido automaticamente)</label>
 <div id="dlgCampos"></div>
@@ -369,7 +369,7 @@ table.env{border-collapse:collapse;width:100%;font-size:13px}
 <style>
 /* ================= celular =================
    Tudo o que é próprio da tela pequena fica neste bloco; fora dele, só os elementos ocultos. A tela do computador não muda. */
-#mNav,#mFolha,#mDes,#mSel,.rot{display:none}
+#mNav,#mFolha,#mDes,#mSel,.rot,.bxb{display:none}.bxs{display:contents}
 @media (max-width:900px),(max-height:500px) and (pointer:coarse){
   html,body{height:100dvh;overscroll-behavior:none}
   button,a,label,select{touch-action:manipulation}
@@ -450,6 +450,11 @@ table.env{border-collapse:collapse;width:100%;font-size:13px}
   #empty{padding:16px}#empty button{min-height:48px}
   /* quadro de cargas, lista de materiais e envios */
   #qc .qh,#lm .qh,#av .qh{flex-wrap:nowrap;overflow-x:auto;border-bottom-width:3px;padding:8px 10px}
+  #qc .qh,#lm .qh{position:relative;flex-wrap:wrap;overflow:visible;z-index:2}
+  #qc .qtabs{order:2;flex:1 1 100%;overflow-x:auto}#qc .qtabs button{flex:none}
+  .bxb{display:block;margin-left:auto}.bxs{display:none}
+  .bxb[aria-expanded=true]+.bxs{display:flex;flex-direction:column;position:absolute;top:54px;right:10px;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0004;overflow:hidden}
+  .bxs .hb{color:var(--ink);border:0;border-radius:0;min-height:48px;text-align:left;padding:0 16px}.bxs .hb+.hb{border-top:1px solid var(--line)}
   .qh>*{flex:none}.qh .sp{display:none}.qh h2{display:none}.qh .hb.pri{order:-1}.qtabs{flex-wrap:nowrap}
   .hb,.qtabs button{min-height:42px;font-size:14px}
   #qc .qb,#lm .qb,#av .qb{padding:12px 10px 28px;overscroll-behavior:contain}
@@ -476,6 +481,21 @@ table.env{border-collapse:collapse;width:100%;font-size:13px}
   .ct .qt tr.gr{display:block;background:none;border:0;padding:8px 2px 0;margin-bottom:6px}.ct .qt tr.gr td{background:none!important}
   .ct .qt tr.mm{display:block;padding:0;overflow:hidden;margin-top:-4px}
   .ct .qt tfoot tr{background:color-mix(in srgb,var(--g) 8%,var(--panel))}
+  /* circuito recolhido: só o título e o resumo */
+  .ct .qt tr.fec td:not(.tt),.ct .qt tr.fec+tr.mm{display:none}
+  .ct .qt tr.fec td.tt{border-bottom:0;padding-bottom:0}
+  .ct .qt .tog{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;width:100%;min-height:44px;align-items:center;padding:0;border:0;background:none;text-align:left}
+  .ct .qt .tog::after{content:"";grid-column:3;grid-row:1/3;width:9px;height:9px;margin:0 6px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}.ct .qt .tog[aria-expanded=true]::after{transform:rotate(-135deg)}
+  .ct .qt .tog small{grid-column:2;font-size:13px;color:var(--mute)}.ct .qt .tog small.ruim{color:var(--r);font-weight:700}
+  .ct .qt td [data-q=memo]{width:100%;min-height:44px}
+  /* lista de materiais: uma linha por item, com a quantidade à direita */
+  .ct .qt tr.li{grid-template-columns:minmax(0,1fr) auto;gap:12px;margin:0;border-width:0 0 1px;border-radius:0;padding:10px 4px;background:none}
+  .ct .qt tr.li td{font-size:14px;line-height:1.35}.ct .qt tr.li small{font-size:12px;color:var(--mute)}.ct .qt tr.li .q{text-align:right;align-items:flex-end;white-space:nowrap}
+  /* cores: vermelho só para excluir e erros; verde escuro sob texto branco; tons claros no tema escuro */
+  .rs.pri,.rs.pri svg{color:var(--gd)}.hb.pri{background:#ffffff26;border-color:#ffffff73;font-weight:600}
+  .pb.go,.env button.go,#mSel button.go,#empty button.pri{background:#1d6b2a;border-color:#1d6b2a}
+  #mNav,.ribbon,#pal,#props,#qcBody,#lmBody,#avBody,.dbox{--gd:light-dark(#1d6b2a,#7fd08c);--r:light-dark(#cd191e,#ff9a94)}
+  #props .phd i.err,.vlist li.erro b{background:#cd191e}.ccard .t span{color:light-dark(#1f5fbf,#8fb8ff)}.env .s.dv{color:#1d6b2a}
   /* caixas de diálogo */
   .dbox{max-height:90dvh}.dbox .pb{min-height:46px}.dbox .f input,.dbox .f textarea,.dbox select,.dbox input:not([type=checkbox]){font-size:16px;min-height:44px}
   .env button{min-height:40px}
@@ -1238,13 +1258,17 @@ const IDB = {
   async set(k, v) { const d = await this.open(); return new Promise((ok, no) => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = ok; tx.onerror = () => no(tx.error); }); },
   async get(k) { const d = await this.open(); return new Promise((ok, no) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); },
 };
-let asT = null;
+let asT = null, asFalha = ''; // asFalha: '' (em dia), 'planta' (gravou sem a planta) ou 'tudo' (não gravou)
+function autosaveEstado(f) {
+  if (f === asFalha) return; asFalha = f; updSave();
+  if (f) toast(f === 'planta' ? 'A cópia automática está sem a planta, que não coube no navegador. Salve o projeto em arquivo.' : 'O navegador não conseguiu gravar a cópia automática. Salve o projeto em arquivo para não perder o trabalho.', 'warn', [ 'Salvar projeto', salvar ]);
+}
 function autosave() {
   clearTimeout(asT);
   asT = setTimeout(async () => {
     const txt = JSON.stringify(S);
-    try { await IDB.set(KEY, txt); return; } catch (e) { }
-    try { localStorage.setItem(KEY, txt); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify({ ...S, planta: { ...S.planta, dados: '' } })); } catch (e2) { } }
+    try { await IDB.set(KEY, txt); autosaveEstado(''); return; } catch (e) { IDB.db = null; }
+    try { localStorage.setItem(KEY, txt); autosaveEstado(''); } catch (e) { try { localStorage.setItem(KEY, JSON.stringify({ ...S, planta: { ...S.planta, dados: '' } })); autosaveEstado('planta'); } catch (e2) { autosaveEstado('tudo'); } }
   }, 700);
 }
 async function lerAutosave() {
@@ -1254,7 +1278,7 @@ async function lerAutosave() {
 }
 function updSave() {
   const t = dirtyFile ? (S.pontos.length ? 'Alterações ainda não salvas em arquivo' : '') : 'Arquivo do projeto em dia';
-  $('#saveState').textContent = (t ? t + ' · ' : '') + 'cópia automática no navegador';
+  $('#saveState').textContent = (t ? t + ' · ' : '') + ({ planta: 'cópia automática sem a planta', tudo: 'sem cópia automática: salve em arquivo' }[asFalha] || 'cópia automática no navegador');
   if (typeof avalStatus === 'function') avalStatus();
 }
 
@@ -1713,8 +1737,11 @@ function markOf(p) {
 function renderSimb(recalc = true) { secMemo = new Map(); alinhaVert(); if (recalc) { try { rotOff = layoutRotulos(); } catch (err) { rotOff = new Map(); console.error('layout', err); } } $('#eletro').innerHTML = S.eletrodutos.map(e => eletroSVG(e, marcaE(e))).join('') + legendaSVG(); $('#simb').innerHTML = S.pontos.map(p => symSVG(p, markOf(p))).join(''); $('#coment').innerHTML = coms().map(comSVG).join(''); atualiza3D(); }
 function renderAll() { renderSimb(); renderProps(); $('#empty').hidden = !!PL; barraResumo(); }
 
+var recentes = (() => { try { return JSON.parse(localStorage.getItem('ped-recentes')) || []; } catch (e) { return []; } })();
+function usouSimbolo(k) { recentes = [ k, ...recentes.filter(x => x !== k) ].slice(0, 4); try { localStorage.setItem('ped-recentes', JSON.stringify(recentes)); } catch (e) { } if (MOB.matches) renderPal(); }
 function renderPal() {
   const groups = [ [ 'Iluminação', [ 'luz_teto', 'luz_parede', 'luz_tub' ] ], [ 'Comandos', [ 'int1', 'int2', 'intp', 'inti' ] ], [ 'Tomadas de uso geral', [ 'tug', 'tug_int' ] ], [ 'Tomadas de uso específico', [ 'tue_aq', 'tue_ref', 'tue_mot', 'tue_out' ] ], [ 'Quadros', [ 'qd' ] ], [ 'Entrada de energia', [ 'entrega', 'medidor', 'haste' ] ] ];
+  const rec = MOB.matches ? recentes.filter(k => TIPOS[k]) : []; if (rec.length) groups.unshift([ 'Últimos usados', rec ]);
   const eBtn = `<h2>Eletrodutos</h2><div class="pg"><button class="sym${tool === ELETRO ? ' on' : ''}" data-k="${ELETRO}" title="Traçar eletrodutos"><svg viewBox="-1 -1 2 2"><path d="M-.75 .55Q0 -.75 .75 .55" stroke="#3a423a" stroke-width="1.6" fill="none" vector-effect="non-scaling-stroke"/><path d="M-.12 -.35V.05M.06 -.39V.01M-.12 -.35H-.02" stroke="#1a1f1a" stroke-width="1.3" fill="none" vector-effect="non-scaling-stroke"/></svg><span>Eletroduto</span></button></div>`;
   $('#pal').innerHTML = `<div class="ph">Biblioteca de símbolos</div><label class="srch ico"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><input id="palBusca" type="search" placeholder="Buscar símbolo…" aria-label="Buscar símbolo" value="${esc(palFiltro)}"></label><div id="palVazio" hidden>Nenhum símbolo encontrado.</div>` + groups.map(([ g, ks ]) => `<h2>${g}</h2><div class="pg">` + ks.map(k => {
     const t = TIPOS[k], p = { tipo: k, ...t.def };
@@ -1728,7 +1755,7 @@ var semAc = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLo
 function filtraPal() {
   const q = semAc(palFiltro.trim()); let n = 0;
   for (const g of document.querySelectorAll('#pal .pg')) {
-    let vis = 0;
+    let vis = 0; if (q && g.previousElementSibling?.textContent === 'Últimos usados') { g.previousElementSibling.hidden = true; for (const b of g.children) b.hidden = true; continue; }
     for (const b of g.querySelectorAll('.sym')) { const ok = !q || semAc(b.title + ' ' + b.textContent).includes(q); b.hidden = !ok; vis += ok; }
     g.hidden = !vis; if (g.previousElementSibling?.tagName === 'H2') g.previousElementSibling.hidden = !vis; n += vis;
   }
@@ -1751,7 +1778,7 @@ function setTool(k) {
   document.querySelectorAll('.sym').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   $('#mode').textContent = k === ASSOC ? 'Modo: associar comando' : k === ELETRO ? 'Modo: traçar eletrodutos' : k === COMENT ? 'Modo: comentar' : k ? `Modo: inserir ${TIPOS[k].nome.toLowerCase()}` : 'Modo: selecionar';
   $('#ghost').innerHTML = '';
-  const encerra = botaoEncerra(); if (k && MOB.matches) folha('');
+  const encerra = botaoEncerra(); if (k && MOB.matches) folha(''); if (TIPOS[k]) usouSimbolo(k);
   if (k === ASSOC) hint('Clique nas lâmpadas comandadas por este(s) interruptor(es). Clique de novo para desfazer.', [ 'Concluir', () => fimAssoc() ]);
   else if (k === ELETRO) { selE = null; hintE(); }
   else if (k === COMENT) hint('Clique para marcar um ponto ou arraste para destacar uma área; depois escreva o comentário.', encerra);
@@ -2365,12 +2392,20 @@ async function salvar() {
   } catch (err) { toast('O salvamento foi cancelado ou não foi permitido.', 'warn'); }
 }
 $('#bSalvar').onclick = salvar;
+/* vírgula decimal: num navegador em inglês, o campo numérico descartava a vírgula (5,9 virava 59). Vale para digitar e colar */
+document.addEventListener('beforeinput', e => {
+  if (e.target.type !== 'number' || !e.data?.includes(',') || !e.cancelable) return;
+  e.preventDefault(); document.execCommand('insertText', false, (e.data.includes('.') ? e.data.replace(/\./g, '') : e.data).replace(',', '.').trim());
+}, true);
 $('#bAbrir').onclick = () => $('#fProj').click();
 $('#fProj').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let o; try { o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.pontos) || !o.planta) throw 0; } catch (err) { toast('Este arquivo não é um projeto válido.', 'warn'); return; }
-  await abrirEstado(o); dirtyFile = false; lastFileSave = Date.now(); autosave(); updSave(); toast(`Projeto "${S.nome}" aberto.`);
-  atualizaEnvios();
+  const go = async () => {
+    await abrirEstado(o); dirtyFile = false; lastFileSave = Date.now(); autosave(); updSave(); toast(`Projeto "${S.nome}" aberto.`);
+    atualizaEnvios();
+  };
+  if (S.pontos.length && dirtyFile) toast('O projeto atual tem alterações não salvas em arquivo.', 'warn', [ 'Descartar e abrir', go ]); else go();
 };
 function migrar(o) {
   const n = novoEstado();
@@ -2911,7 +2946,7 @@ function renderQC() {
     const rows = cs.map(c => {
       const d = dimensionar(c), op = qcAberto.has(c.num);
       const fasesSel = (c.lig === 'FF' ? (nf === 3 ? [ 'AB', 'BC', 'AC' ] : [ 'AB' ]) : F).map(v => `<option value="${v}"${(c.fases || []).join('') === v ? ' selected' : ''}>${v.split('').map(f => FASE_TXT[f]).join('')}</option>`).join('');
-      return `<tr class="qr${op ? ' open' : ''}" data-row="${esc(c.num)}"><td class="l"><b>${esc(c.num)}</b></td><td class="l">${esc(c.desc || '—')}</td>`
+      return `<tr class="qr${op ? ' open' : ''}"${MOB.matches ? '' : ' tabindex="0"'} data-row="${esc(c.num)}"><td class="l"><b>${esc(c.num)}</b></td><td class="l">${esc(c.desc || '—')}</td>`
         + `<td><select data-q="lig" data-n="${esc(c.num)}"><option value="FN"${c.lig !== 'FF' ? ' selected' : ''}>F-N</option><option value="FF"${c.lig === 'FF' ? ' selected' : ''}>F-F</option></select></td><td>${d.V}</td>`
         + `<td><select data-q="fases" data-n="${esc(c.num)}"><option value="">—</option>${fasesSel}</select></td>`
         + `<td>${d.cg.il ? n0(d.cg.il) : '—'}</td><td>${d.cg.tug ? n0(d.cg.tug) : '—'}</td><td>${d.cg.tue ? n0(d.cg.tue) : '—'}</td><td><b>${n0(d.cg.tot)}</b></td><td>${n2(d.Ib)}</td>`
@@ -2923,7 +2958,7 @@ function renderQC() {
     const tt = cs.reduce((a, c) => { const g = cargasC(c.num); a.il += g.il; a.tug += g.tug; a.tue += g.tue; return a; }, { il: 0, tug: 0, tue: 0 });
     h += `<div class="qwrap"><table class="qt"><thead><tr><th class="l">Circ.</th><th class="l">Descrição</th><th>Ligação</th><th>V</th><th>Fase(s)</th><th>Ilum. (VA)</th><th>TUG (VA)</th><th>TUE (VA)</th><th>Total (VA)</th><th>I<sub>B</sub> (A)</th><th>Método</th><th>Circ. agrup.</th><th>FCA</th><th>L (m)</th><th>Seção (mm²)</th><th>I<sub>Z</sub>′ (A)</th><th>Disjuntor</th><th>ΔV</th><th class="l">DR</th></tr></thead><tbody>${rows}</tbody>`
       + `<tfoot><tr><td class="l" colspan="5">Total do quadro</td><td>${n0(tt.il)}</td><td>${n0(tt.tug)}</td><td>${n0(tt.tue)}</td><td>${n0(tt.il + tt.tug + tt.tue)}</td><td colspan="10"></td></tr></tfoot></table></div>`
-      + `<div class="note">Clique numa linha para ver o memorial de cálculo do circuito. Deixe "L" em branco para usar o comprimento medido pelos eletrodutos (o valor sugerido aparece em cinza).</div>`;
+      + `<div class="note">${MOB.matches ? 'Toque num circuito para abri-lo; "Memorial de cálculo" mostra as contas.' : 'Clique numa linha para ver o memorial de cálculo do circuito.'} Deixe "L" em branco para usar o comprimento medido pelos eletrodutos (o valor sugerido aparece em cinza).</div>`;
     const tf = fasesQD(qcQD), mx = Math.max(...Object.values(tf), 1), mn = Math.min(...Object.values(tf)), des = mx > 0 ? (mx - mn) / mx * 100 : 0;
     h += `<h4>Equilíbrio de fases</h4><div class="fases">${F.map(f => `<div class="fase">Fase ${FASE_TXT[f]}<b>${n0(tf[f])} VA</b><div class="bar"><i style="width:${(tf[f] / mx * 100).toFixed(1)}%"></i></div></div>`).join('')}<div class="fase">Desequilíbrio<b style="color:${des > 20 ? 'var(--r)' : 'inherit'}">${n0(des)}%</b><div class="note" style="margin:0">(maior − menor) ÷ maior</div></div></div>`;
     const semF = cs.filter(c => !(c.fases || []).length).length;
@@ -2942,6 +2977,11 @@ $('#qcBody').addEventListener('click', e => {
   if (ehAluno()) return;
   const tr = e.target.closest('tr[data-row]'); if (!tr) return;
   const n = tr.dataset.row; qcAberto.has(n) ? qcAberto.delete(n) : qcAberto.add(n); renderQC();
+});
+/* teclado: Enter ou espaço na linha abre o memorial, como o clique */
+$('#qcBody').addEventListener('keydown', e => {
+  if (!e.target.matches('tr.qr') || e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault(); const n = e.target.dataset.row; e.target.click(); $(`#qcBody tr.qr[data-row="${CSS.escape(n)}"]`)?.focus();
 });
 $('#qcBody').addEventListener('change', e => {
   const g = e.target.dataset.g, q = e.target.dataset.q, v = e.target.value;
@@ -3747,10 +3787,19 @@ function folha(k) {
   folhaAtual = MOB.matches ? k : '';
   if (folhaAtual) $('#app').dataset.folha = folhaAtual; else delete $('#app').dataset.folha;
   document.querySelectorAll('#mNav [aria-expanded]').forEach(b => b.setAttribute('aria-expanded', b.dataset.nav === folhaAtual));
-  barraSel(); if (folhaAtual === 'props') mostraSel();
+  barraSel(); centraVista(); if (folhaAtual === 'props') mostraSel();
 }
+/* abrir, fechar ou redimensionar uma folha muda a altura da planta: o centro da vista continua no centro, sem mudar o zoom */
+let altVista = 0;
+function centraVista() {
+  const h = svg.getBoundingClientRect().height; if (!h) return;
+  if (MOB.matches && altVista && h !== altVista) { view.ty += (h - altVista) / 2; applyView(); }
+  altVista = h;
+}
+new ResizeObserver(centraVista).observe(svg);
 /* com a planta reduzida pela folha, traz o item selecionado para a parte visível */
 function mostraSel() {
+  centraVista();
   const q = selPts()[0], c = selCom != null && comById(selCom), e = selE && eById(selE), r = svg.getBoundingClientRect(); if (V3?.on || !r.width) return;
   const w = q ? [ q.x, q.y ] : c ? [ c.x, c.y ] : e ? (g => [ g.x, g.y ])(geomE(e).at(e.pos ?? .5)) : null; if (!w) return;
   const x = view.tx + w[0] * view.s, y = view.ty - w[1] * view.s, m = Math.min(60, r.height / 3);
@@ -3802,6 +3851,23 @@ $('.ribbon').addEventListener('click', ev => { if (MOB.matches && ev.target.clos
   const fim = () => { if (!d) return; if (parseFloat(alt()) < 22) { d.ini ? $('#app').style.setProperty('--fh', d.ini) : $('#app').style.removeProperty('--fh'); folha(''); } d = null; };
   a.addEventListener('pointerup', fim); a.addEventListener('pointercancel', fim);
 }
+/* botão "Baixar" do quadro e da lista: mostra as opções de arquivo */
+const fechaBaixar = () => document.querySelectorAll('.bxb[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+document.addEventListener('click', ev => { const b = ev.target.closest('.bxb'), ab = b?.getAttribute('aria-expanded') === 'true'; fechaBaixar(); if (b && !ab) b.setAttribute('aria-expanded', 'true'); });
+/* circuitos abertos no quadro (no celular, cada circuito começa recolhido) */
+const cartAberto = new Set();
+$('#qcBody').addEventListener('click', ev => {
+  const b = ev.target.closest('.tog'); if (!b) return; ev.stopImmediatePropagation();
+  const tr = b.closest('tr'), fec = tr.classList.toggle('fec'); b.setAttribute('aria-expanded', !fec); fec ? cartAberto.delete(tr.dataset.row) : cartAberto.add(tr.dataset.row);
+}, true);
+function recolheCartao(tr) {
+  const c = circ(tr.dataset.row), tt = tr.querySelector('td.tt'); if (!c || !tt) return;
+  const v = VC(c), ab = cartAberto.has(tr.dataset.row), ruim = tr.querySelector('td.bad'), nada = !v.secao && !v.In;
+  const res = nada && ehAluno() ? 'a preencher' : `${v.secao ? br(v.secao) + ' mm²' : 'seção —'} · ${v.In ? v.In + ' A' : 'disjuntor —'}`;
+  tt.innerHTML = `<button type="button" class="tog" aria-expanded="${ab}">${tt.innerHTML}<small${ruim ? ' class="ruim"' : ''}>${res}${ruim ? ' · verificar' : ''}</small></button>`;
+  tr.classList.toggle('fec', !ab);
+  if (!ehAluno()) tr.insertAdjacentHTML('beforeend', `<td class="lg"><button type="button" class="pb" data-q="memo">${qcAberto.has(tr.dataset.row) ? 'Ocultar memorial' : 'Memorial de cálculo'}</button></td>`);
+}
 /* tabelas do quadro de cargas e da lista de materiais em cartões: repete o título da coluna em cada célula */
 function cartoes(raiz = '#qcBody') {
   if (!MOB.matches) return;
@@ -3811,10 +3877,12 @@ function cartoes(raiz = '#qcBody') {
     for (const tr of t.querySelectorAll('tbody tr, tfoot tr')) {
       const cs = [ ...tr.children ];
       if (cs.length === 1) { tr.classList.add(cs[0].querySelector('.memo') ? 'mm' : 'gr'); continue; }
-      let i = 0; const nt = T[1] === 'Descrição' ? 2 : 1, lm = T[0] === 'Item';
+      if (T[0] === 'Item') { const [ , d, un, q, onde ] = cs; tr.className = 'li'; tr.innerHTML = `<td class="d">${d.innerHTML}${onde.textContent.trim() ? `<small>${onde.textContent}</small>` : ''}</td><td class="q">${q.innerHTML.replace('</b>', ` ${un.textContent}</b>`)}</td>`; continue; }
+      let i = 0; const nt = T[1] === 'Descrição' ? 2 : 1;
       const tits = []; cs.forEach(td => { const k = i; i += td.colSpan; if (!td.textContent.trim() && !td.querySelector('input,select')) { td.classList.add('vaz'); return; } if (k < nt) { tits.push(td); return; } if (/Refer|Onde|Ramal/.test(T[k])) td.classList.add('lg'); td.insertAdjacentHTML('afterbegin', `<span class="rot">${T[k]}</span>`); });
       /* número e descrição formam o título do cartão */
-      if (tits[0]) { tits[0].classList.add('tt'); if (lm) tits[0].innerHTML = esc(tits[1].textContent); else if (tits[1]) tits[0].insertAdjacentHTML('beforeend', `<span>${tits[1].innerHTML}</span>`); tits[1]?.classList.add('vaz'); }
+      if (tits[0]) { tits[0].classList.add('tt'); if (tits[1]) tits[0].insertAdjacentHTML('beforeend', `<span>${tits[1].innerHTML}</span>`); tits[1]?.classList.add('vaz'); }
+      if (raiz === '#qcBody' && qcVista === 'tabela' && tr.dataset.row) recolheCartao(tr);
     }
   }
 }
@@ -3851,7 +3919,7 @@ window.addEventListener('popstate', () => { const f = MOB.matches && fechaAberto
     }
   };
   aplica();
-  MOB.addEventListener('change', () => { aplica(); folha(''); renderAll(); if (!$('#qc').hidden) renderQC(); if (!$('#lm').hidden) renderLM(); });
+  MOB.addEventListener('change', () => { aplica(); folha(''); renderPal(); renderAll(); if (!$('#qc').hidden) renderQC(); if (!$('#lm').hidden) renderLM(); });
   /* celular girado: enquadra de novo */
   screen.orientation?.addEventListener?.('change', () => { if (MOB.matches) setTimeout(fit, 250); });
 }
