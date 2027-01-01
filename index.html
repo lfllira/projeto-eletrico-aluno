@@ -2938,8 +2938,8 @@ $('#qcBody').addEventListener('click', e => {
   if (e.target.closest('select,input,button:not([data-q])')) return;
   if (e.target.dataset.q === 'equil') { snap(); equilibrar(qcQD); changed(); renderQC(); return; }
   if ([ 'vtab', 'vuni', 'vcorr' ].includes(e.target.dataset.q)) { qcVista = { vtab: 'tabela', vuni: 'unif', vcorr: 'corr' }[e.target.dataset.q]; renderQC(); return; }
-  if (ehAluno()) return;
   if (e.target.dataset.q === 'usvg') { baixarUnifilar(); return; }
+  if (ehAluno()) return;
   const tr = e.target.closest('tr[data-row]'); if (!tr) return;
   const n = tr.dataset.row; qcAberto.has(n) ? qcAberto.delete(n) : qcAberto.add(n); renderQC();
 });
